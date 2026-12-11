@@ -72,7 +72,8 @@ app.whenReady().then(async () => {
   let lan = '';
   try { process.env.PORT = '3000'; await import(require('url').pathToFileURL(path.join(__dirname, 'server.mjs')).href); lan = lanIP(); } catch (e) { console.log('Servidor local no disponible:', e.message); }
   let updated = 0;
-  try { prepareCache(); updated = await Promise.race([update(), new Promise(r => setTimeout(() => r(-1), 9000))]); } catch (e) { console.log('Sin actualización:', e.message); }
+  // la versión de Microsoft Store se actualiza por la Store (no se descargan archivos por fuera)
+  if (!process.windowsStore) try { prepareCache(); updated = await Promise.race([update(), new Promise(r => setTimeout(() => r(-1), 9000))]); } catch (e) { console.log('Sin actualización:', e.message); }
   const port = await startLocal();
   win.loadURL(`http://127.0.0.1:${port}/index.html?app=1&lan=${lan}${updated > 0 ? '&updated=' + updated : ''}`);
   win.webContents.on('before-input-event', (e, i) => { if (i.key === 'F11' && i.type === 'keyDown') win.setFullScreen(!win.isFullScreen()); });

@@ -29,7 +29,8 @@ const server = http.createServer((req, res) => {
   // información para Among Launcher (versión del juego, descarga y noticias)
   if (u === '/launcher.json') return fs.readFile(path.join(DIR, 'launcher.json'), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' }); res.end(d); });
   // página oficial en "/" · el juego en el navegador en "/jugar"
-  if (u === '/' || u === '/index.html' || u.startsWith('/web/')) {
+  if (u === '/privacidad' || u === '/privacy') u = '/privacidad.html';
+  if (u === '/' || u === '/index.html' || u === '/privacidad.html' || u.startsWith('/web/')) {
     const f = path.normalize(path.join(WEB, u === '/' || u === '/index.html' ? 'index.html' : u));
     if (!f.startsWith(WEB)) { res.writeHead(403); return res.end(); }
     return fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end('No encontrado'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/web/') && !/\.(css|js|html)$/.test(f) ? 'public, max-age=86400' : 'no-cache' }); res.end(d); });
