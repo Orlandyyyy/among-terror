@@ -33,7 +33,7 @@ const server = http.createServer((req, res) => {
   if (u === '/' || u === '/index.html' || u === '/privacidad.html' || u.startsWith('/web/')) {
     const f = path.normalize(path.join(WEB, u === '/' || u === '/index.html' ? 'index.html' : u));
     if (!f.startsWith(WEB)) { res.writeHead(403); return res.end(); }
-    return fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end('No encontrado'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/web/') && !/\.(css|js|html)$/.test(f) ? 'public, max-age=86400' : 'no-cache' }); res.end(d); });
+    return fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end('No encontrado'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/web/') && !/\.(css|js|html)$/.test(f) ? 'public, max-age=86400' : 'no-cache', ...(u.startsWith('/web/store/') ? { 'Access-Control-Allow-Origin': '*' } : {}) }); res.end(d); });
   }
   if (u === '/jugar/') { res.writeHead(301, { Location: '/jugar' }); return res.end(); }
   if (u === '/jugar') u = '/index.html';
