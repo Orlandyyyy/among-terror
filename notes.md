@@ -1,9 +1,10 @@
-**Among Terror v0.1 — primera versión**
+**Among Terror v0.1.1 — optimización**
 
-Descarga **AmongLauncherSetup.exe**, instálalo y el launcher descarga el juego solo.
+Misma versión 0.1 con todo el contenido, ahora mucho más fluida:
+- 3 veces menos llamadas de dibujo por fotograma (mapas y personajes)
+- El vidrio ya no obliga a dibujar la escena dos veces
+- Resolución automática para no bajar de 60 FPS
+- Laptops con dos tarjetas: el juego usa siempre la potente (NVIDIA/AMD)
+- Movimiento de los demás jugadores suave en partidas online
 
-- Salas online de 3 a 20 jugadores, votación de mapa (Mansión, Hospital, Circo)
-- Modo Solitario contra bots (fácil · normal · difícil)
-- Roles: asesino, sheriff, detective, doctor, ingeniero, tripulante
-- Terror: gritos, puertas que se cierran solas, susurros con tu nombre, farol con pilas
-- Arrastre de cuerpos realista con rastro de sangre
+Descarga **AmongLauncherSetup.exe**; si ya lo tienes, el launcher te ofrece ACTUALIZAR.
