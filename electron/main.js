@@ -5,6 +5,10 @@ const ROOT = path.join(__dirname, 'public');
 const UPDATE_URL = process.env.AT_UPDATE_URL || 'https://among-terror.onrender.com';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.jpg': 'image/jpeg', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// laptops con dos tarjetas (Intel/AMD + NVIDIA): usar SIEMPRE la tarjeta potente
+app.commandLine.appendSwitch('force_high_performance_gpu');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+if (process.platform === 'win32') try { require('child_process').execFile('reg', ['add', 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences', '/v', process.execPath, '/t', 'REG_SZ', '/d', 'GpuPreference=2;', '/f'], { windowsHide: true }, () => { }); } catch { }
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 let CACHE = null; // carpeta con los archivos actualizados (tiene prioridad sobre los del instalador)
 

@@ -450,7 +450,7 @@ export class GameRoom {
       }
     }
     const scared = Object.keys(hb).map(Number);
-    this.players.forEach(p => { const m = { t: 's', p: p.dead ? all : living }; if (drag.length) m.b = drag; if (hb[p.id]) m.hb = hb[p.id]; if (p.role === 'impostor' && !p.dead && scared.length) m.sc = scared; this.send(p, m); });
+    const ts = Math.round(this.now()); this.players.forEach(p => { const m = { t: 's', ts, p: p.dead ? all : living }; if (drag.length) m.b = drag; if (hb[p.id]) m.hb = hb[p.id]; if (p.role === 'impostor' && !p.dead && scared.length) m.sc = scared; this.send(p, m); });
   }
 }
 export function sanitizeCos(c) {

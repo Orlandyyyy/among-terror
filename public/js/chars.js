@@ -3,6 +3,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { scene, M, clothBump, maskTex, softDot, tex } from './gfx.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const outlineMat = new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide });
 const ROBE = new THREE.LatheGeometry([[0, .04], [.64, .04], [.66, .1], [.6, .3], [.53, .62], [.47, .92], [.42, 1.12], [.33, 1.27], [.18, 1.34], [0, 1.36]].map(([r, y]) => new THREE.Vector2(r, y)), 40);
@@ -87,6 +88,41 @@ export function updatePet(pet, x, z, ry, dt, t) {
   pet.rotation.y = Math.atan2(bx - pet.position.x, bz - pet.position.z) || ry;
   if (pet.userData.wings) pet.userData.wings.forEach((w, i) => w.rotation.z = Math.sin(t * 14) * .7 * (i ? 1 : -1));
 }
+// ---------- menos llamadas de dibujo: cada personaje pasa de ~36 piezas a ~12 ----------
+// las piezas que no se mueven entre sí se juntan en una sola malla; el color de cada pieza va en los vértices
+const _m4 = new THREE.Matrix4();
+function relMatrix(o, to) { const m = new THREE.Matrix4(); for (let q = o; q && q !== to; q = q.parent) { q.updateMatrix(); m.premultiply(q.matrix); } return m; }
+function bake(meshes, to, mat) {
+  const geos = meshes.map(o => {
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.clearGroups(); g.applyMatrix4(relMatrix(o, to));
+    const c = o.material.color || new THREE.Color(1, 1, 1), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+  });
+  meshes.forEach(o => o.parent.remove(o));
+  const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat); mesh.castShadow = meshes.some(o => o.castShadow); mesh.receiveShadow = true; to.add(mesh); return mesh;
+}
+function compactChar(c, cloth, keep) {
+  const vc = cloth.clone(); vc.color.set(1, 1, 1); vc.vertexColors = true; vc.sheenColor = cloth.sheenColor.clone().multiplyScalar(.6);
+  const trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .32 });
+  const own = (g, fn) => { const out = []; g.traverse(o => { if (o.isMesh && !keep.has(o) && fn(o)) out.push(o); }); return out; };
+  const isOutline = o => o.material === outlineMat, isMask = o => o.material.map;
+  const isTrim = o => o.material === M.gold || o.material === claspM || o.material === holeM || o.material.metalness > .2 || o.parent !== c.rig;
+  // cuerpo (sin brazos ni piernas)
+  const under = (o, g) => { for (let q = o.parent; q; q = q.parent) if (q === g) return true; return false; };
+  const body = own(c.rig, o => !c.arms.some(a => under(o, a)) && !c.legs.some(l => under(o, l)) && !isOutline(o) && !isMask(o));
+  const tr = body.filter(isTrim), cl = body.filter(o => !tr.includes(o));
+  bake(cl, c.rig, vc); if (tr.length) bake(tr, c.rig, trim).castShadow = false;
+  const ol = own(c.rig, o => isOutline(o) && o.parent === c.rig); if (ol.length > 1) bake(ol, c.rig, outlineMat).castShadow = false;
+  // brazos: manga + mano + puño en una pieza
+  c.arms.forEach(a => { const ms = []; a.children.forEach(o => { if (o.isMesh && !keep.has(o)) ms.push(o); }); if (ms.length > 1) bake(ms, a, vc).castShadow = false; });
+  // farol: todas las piezas de hierro juntas
+  if (c.lamp) { const ir = c.lamp.children.filter(o => o.isMesh && o.material === M.iron); if (ir.length > 1) bake(ir, c.lamp, M.iron).castShadow = false; }
+  c.mats.push(vc, trim);
+}
 export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = true, parent = scene, hat = '' } = {}) {
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
   const cloth = new THREE.MeshPhysicalMaterial({ color, roughness: .78, sheen: .55, sheenRoughness: .5, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#fff'), .3), bumpMap: clothBump, bumpScale: 1.2 });
@@ -122,6 +158,10 @@ export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = tr
   const speak = new THREE.Sprite(new THREE.SpriteMaterial({ map: speakTex, color: '#7dffa8', depthTest: false, transparent: true, fog: false })); speak.scale.setScalar(.32); speak.position.set(0, 2.9, 0); speak.visible = false; speak.renderOrder = 51; root.add(speak);
   root.traverse(o => { if (o.material && !mats.includes(o.material) && o.material !== outlineMat) { } });
   const hatG = addHat(rig, hat, color);
+  // solo las piezas grandes dan sombra (las pequeñas no se notan y cuestan 6 dibujos más cada una)
+  rig.traverse(o => { if (o.isMesh) o.castShadow = o.geometry === ROBE || o.geometry === HOOD || o.geometry === CAPE; });
+  const ch = { rig, arms, legs, lamp, mats };
+  compactChar(ch, cloth, new Set([...eyes, knife, ...knife.children]));
   parent.add(root);
   return { root, rig, arms, hatG, legs, eyes, knife, lamp, label, speak, blob, mats, color, name, phase: Math.random() * 6, x: 0, z: 0, ry: 0, alive: true, deadT: 0, speed: 0, mv: 0 };
 }

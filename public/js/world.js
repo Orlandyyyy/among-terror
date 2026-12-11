@@ -2,7 +2,7 @@
 // Construcción del mundo: mapas (se cambian al empezar la partida) + sala de espera
 // =====================================================================
 import * as THREE from 'three';
-import { hd, hdDrop } from './hd.js';
+import { hd, hdDrop, isHD } from './hd.js';
 import { buildSecurity } from './world-security.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { scene, M, FLOORS, damask, panelTex, ceilTex, softDot, rep, rnd, tex, tileWall, paddedTex, tentTex, woodWallTex, brickTex, concreteTex, fenceTex } from './gfx.js';
@@ -46,33 +46,38 @@ const warmWin = new THREE.MeshBasicMaterial({ fog: false, map: tex(128, 160, (g,
 // ------------- materiales de pared por sala -------------
 const T = .3;
 const cache = {};
-function wallMaterial(room, len, h, outside) {
-  const k = (room ? room.id : 'ext') + ':' + Math.round(len * 2) + ':' + h.toFixed(1) + ':' + MAP.id;
-  if (cache[k]) return wallHD(cache[k], room, len, h);
+// un material por tipo de pared (no uno por cada trozo): el tamaño de la textura va en las UV de la geometría
+const WALL_TILE = { tile: [2.6, 3.3], padded: [1.6, 1.6], tent: [2.4, 0], wood: [2.4, 2.4], brick: [2, 2], mirror: [1, 1], damask: [1.6, 1.6], ext: [2.4, 2.4] };
+const wallTile = room => WALL_TILE[!room ? 'ext' : room.wall in WALL_TILE ? room.wall : 'damask'];
+function wallMaterial(room) {
+  const k = (room ? room.id : 'ext') + ':' + MAP.id;
+  if (cache[k]) return wallHD(cache[k], room);
   let m;
-  if (!room) m = new THREE.MeshStandardMaterial({ map: rep(MAP.id === 'mansion' ? FLOORS.stone.map : MAP.id === 'circo' ? woodWallTex : concreteTex, len / 2.4, h / 2.4), color: MAP.id === 'mansion' ? '#6a645e' : '#888', roughness: .95 });
+  if (!room) m = new THREE.MeshStandardMaterial({ map: rep(MAP.id === 'mansion' ? FLOORS.stone.map : MAP.id === 'circo' ? woodWallTex : concreteTex, 1, 1), color: MAP.id === 'mansion' ? '#6a645e' : '#888', roughness: .95 });
   else switch (room.wall) {
-    case 'tile': m = new THREE.MeshStandardMaterial({ map: rep(room._tex ||= tileWall(...room.tile), len / 2.6, h / 3.3 * 1), roughness: .55 }); break;
-    case 'padded': m = new THREE.MeshStandardMaterial({ map: rep(paddedTex, len / 1.6, h / 1.6), roughness: .9 }); break;
-    case 'tent': m = new THREE.MeshStandardMaterial({ map: rep(tentTex, len / 2.4, 1), roughness: .9, side: THREE.DoubleSide }); break;
-    case 'wood': m = new THREE.MeshStandardMaterial({ map: rep(woodWallTex, len / 2.4, h / 2.4), roughness: .85 }); break;
-    case 'brick': m = new THREE.MeshStandardMaterial({ map: rep(brickTex, len / 2, h / 2), roughness: .95 }); break;
+    case 'tile': m = new THREE.MeshStandardMaterial({ map: rep(room._tex ||= tileWall(...room.tile), 1, 1), roughness: .55 }); break;
+    case 'padded': m = new THREE.MeshStandardMaterial({ map: rep(paddedTex, 1, 1), roughness: .9 }); break;
+    case 'tent': m = new THREE.MeshStandardMaterial({ map: rep(tentTex, 1, 1), roughness: .9, side: THREE.DoubleSide }); break;
+    case 'wood': m = new THREE.MeshStandardMaterial({ map: rep(woodWallTex, 1, 1), roughness: .85 }); break;
+    case 'brick': m = new THREE.MeshStandardMaterial({ map: rep(brickTex, 1, 1), roughness: .95 }); break;
     case 'mirror': m = new THREE.MeshPhysicalMaterial({ color: '#7f8a90', metalness: 1, roughness: .08, clearcoat: 1 }); break;
-    default: m = new THREE.MeshStandardMaterial({ map: rep(room._tex ||= damask(room.paper[0], room.paper[1]), len / 1.6, h / 1.6), roughness: .8 });
+    default: m = new THREE.MeshStandardMaterial({ map: rep(room._tex ||= damask(room.paper[0], room.paper[1]), 1, 1), roughness: .8 });
   }
-  return wallHD(cache[k] = m, room, len, h);
+  return wallHD(cache[k] = m, room);
 }
-// versión HD de cada tipo de pared (misma escala que antes)
-function wallHD(m, room, len, h) {
-  if (!room) return hd(m, MAP.id === 'mansion' ? 'stone' : MAP.id === 'circo' ? 'woodwall' : 'concrete', len / 2.4, h / 2.4);
+// escala las UV de una cara de una caja (BoxGeometry: 4 vértices por cara)
+function scaleFaceUV(geo, face, su, sv) { const uv = geo.attributes.uv; for (let i = face * 4; i < face * 4 + 4; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); uv.needsUpdate = true; }
+// versión HD de cada tipo de pared
+function wallHD(m, room) {
+  if (!room) return hd(m, MAP.id === 'mansion' ? 'stone' : MAP.id === 'circo' ? 'woodwall' : 'concrete', 1, 1);
   switch (room.wall) {
-    case 'tile': return hd(m, 'plastertile', len / 2.6, h / 3.3, { tileTint: room.tile });
-    case 'padded': return hd(m, 'padded', len / 1.6, h / 1.6);
-    case 'tent': return hd(m, 'tent', len / 2.4, 1);
-    case 'wood': return hd(m, 'woodwall', len / 2.4, h / 2.4);
-    case 'brick': return hd(m, 'brick', len / 2, h / 2);
+    case 'tile': return hd(m, 'plastertile', 1, 1, { tileTint: room.tile });
+    case 'padded': return hd(m, 'padded', 1, 1);
+    case 'tent': return hd(m, 'tent', 1, 1);
+    case 'wood': return hd(m, 'woodwall', 1, 1);
+    case 'brick': return hd(m, 'brick', 1, 1);
     case 'mirror': return m;
-    default: return hd(m, 'damask', len / 1.6, h / 1.6, { tint: new THREE.Color(room.paper[0]).multiplyScalar(1.25), normal: .8 });
+    default: return hd(m, 'damask', 1, 1, { tint: new THREE.Color(room.paper[0]).multiplyScalar(1.25), normal: .8 });
   }
 }
 const wainCache = {};
@@ -91,9 +96,11 @@ function buildWallsAll() {
       for (let k = 0; k <= len; k += 3) box(.2, hh + .3, .2, M.darkWood, along ? w.from + k : cx, (hh + .3) / 2, along ? cz : w.from + k, { cast: false });
     } else {
       const ext = (r, other) => !r || r.open ? (other && other.wall === 'tent' ? other : null) : r; // la cara exterior de una carpa sigue siendo lona
-      const mA = wallMaterial(ext(rA, rB), len, hh), mB = wallMaterial(ext(rB, rA), len, hh);
+      const eA = ext(rA, rB), eB = ext(rB, rA), mA = wallMaterial(eA), mB = wallMaterial(eB);
       const mats = along ? [M.wallTop, M.wallTop, M.wallTop, M.wallTop, mB, mA] : [mB, mA, M.wallTop, M.wallTop, M.wallTop, M.wallTop];
-      mesh(new THREE.BoxGeometry(sx, hh, sz), mats, cx, hh / 2, cz);
+      const wg = new THREE.BoxGeometry(sx, hh, sz);
+      for (const [face, r] of along ? [[4, eB], [5, eA]] : [[0, eB], [1, eA]]) { const [tu, tv] = wallTile(r); scaleFaceUV(wg, face, len / tu, tv ? hh / tv : 1); }
+      mesh(wg, mats, cx, hh / 2, cz);
       // zócalo y molduras (solo paredes con papel tapiz)
       for (const [side, r] of [[-1, rA], [1, rB]]) {
         if (!r || r.open || (r.wall && r.wall !== 'damask')) continue;
@@ -151,18 +158,20 @@ function windowAt(x, z, along, inSide, room) {
   }
   mesh(new THREE.PlaneGeometry(wx, y1 - y0), warmWin, 0, cy, -T / 2 - .01, { cast: false, recv: false, parent: g }).rotation.y = Math.PI;
 }
+const uvScale = (g, su, sv) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); uv.needsUpdate = true; return g; };
 function buildFloors() {
   MAP.ROOMS.forEach(r => {
     const F = FLOORS[r.floor] || FLOORS.wood;
     for (const [x0, z0, x1, z1] of r.rects) {
       const w = x1 - x0, d = z1 - z0;
-      const m = new THREE.MeshStandardMaterial({ map: rep(F.map, w / F.rep, d / F.rep), roughness: F.rough, metalness: F.metal || 0, ...(F.bump ? { bumpMap: rep(F.bump, w / F.rep, d / F.rep), bumpScale: 1.5 } : {}) });
-      hd(m, FLOORS[r.floor] ? r.floor : 'wood', w / F.rep, d / F.rep);
-      mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m, x0 + w / 2, 0, z0 + d / 2, { cast: false });
+      // un material por tipo de piso; el tamaño de la textura va en las UV (antes era un material por rectángulo)
+      const fk = 'floor:' + r.floor + ':' + MAP.id;
+      const m = hd(cache[fk] ||= new THREE.MeshStandardMaterial({ map: rep(F.map, 1, 1), roughness: F.rough, metalness: F.metal || 0, ...(F.bump ? { bumpMap: rep(F.bump, 1, 1), bumpScale: 1.5 } : {}) }), FLOORS[r.floor] ? r.floor : 'wood', 1, 1);
+      mesh(uvScale(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), w / F.rep, d / F.rep), m, x0 + w / 2, 0, z0 + d / 2, { cast: false });
       if (!r.open && !(r.H > MAP.WALL_H)) {
         const ct = MAP.id === 'mansion' ? ceilTex : concreteTex;
-        const cm = hd(new THREE.MeshStandardMaterial({ map: rep(ct, w / 3, d / 3), roughness: .9, color: MAP.id === 'mansion' ? '#fff' : '#777' }), MAP.id === 'mansion' ? 'ceiling' : 'concrete', w / 3, d / 3);
-        mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), cm, x0 + w / 2, r.H || MAP.WALL_H, z0 + d / 2, { cast: false });
+        const cm = hd(cache['ceil:' + MAP.id] ||= new THREE.MeshStandardMaterial({ map: rep(ct, 1, 1), roughness: .9, color: MAP.id === 'mansion' ? '#fff' : '#777' }), MAP.id === 'mansion' ? 'ceiling' : 'concrete', 1, 1);
+        mesh(uvScale(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), w / 3, d / 3), cm, x0 + w / 2, r.H || MAP.WALL_H, z0 + d / 2, { cast: false });
       }
     }
   });
@@ -205,24 +214,70 @@ export const sky = (() => {
 })();
 
 // Une los objetos estáticos con el mismo material (miles de piezas → pocas llamadas de dibujo)
+// el vidrio con 'transmission' obliga a dibujar TODA la escena dos veces por fotograma: se cambia por vidrio transparente normal (se ve casi igual)
+function noTransmission(root) { root.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity < 1 ? m.opacity : .45, .55); m.depthWrite = false; m.needsUpdate = true; } }); }
+const CELL = 20;
+export const chunks = [];
+// oculta las zonas que ya están perdidas en la niebla (no se dibujan ni dan sombra)
+const _v = new THREE.Vector3();
+export const farSprites = [];
+export function cullChunks(cam, far) {
+  for (const o of farSprites) { if (!o.parent) continue; o.getWorldPosition(_v); const near = _v.distanceTo(cam.position) < 22; if (!near && o.visible) { o.visible = false; o.userData.ch = true; } else if (near && o.userData.ch) { o.visible = true; o.userData.ch = false; } }
+  for (const m of chunks) { if (!m.parent) continue; const bs = m.geometry.boundingSphere; _v.copy(bs.center).applyMatrix4(m.matrixWorld); m.visible = _v.distanceTo(cam.position) - bs.radius < far; } }
+// materiales iguales (mismo color, texturas, etc.) se tratan como uno solo → muchas menos llamadas de dibujo
+const matSig = new Map(), keepMat = new Set();
+// el color de cada pieza pasa a los vértices: piezas que solo cambian de color comparten material
+function canon(m) {
+  if (keepMat.has(m) || isHD(m) || m.userData.tile || m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString() || Object.keys(m.userData).length || m.vertexColors || !m.color || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return { mat: m };
+  const h = c => c ? c.getHex() : '', u = t => t ? t.uuid : '';
+  const k = [m.type, h(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, u(m.map), u(m.normalMap), u(m.roughnessMap), u(m.bumpMap), m.bumpScale, u(m.emissiveMap), u(m.alphaMap), m.side, m.flatShading, m.fog, m.clearcoat, m.clearcoatRoughness, m.sheen, h(m.sheenColor), m.sheenRoughness, m.transmission, m.thickness, m.ior, m.envMapIntensity, m.alphaTest, m.opacity, m.depthWrite, m.polygonOffset, m.polygonOffsetFactor, m.toneMapped, m.wireframe].join('|');
+  if (!matSig.has(k)) { const c = m.clone(); c.color.set(1, 1, 1); c.vertexColors = true; matSig.set(k, c); }
+  return { mat: matSig.get(k), color: m.color };
+}
+// una parte de una geometría con varios materiales
+function subGeo(geo, grp) {
+  if (geo.index) { const g = geo.clone(); g.setIndex(Array.from(geo.index.array.slice(grp.start, grp.start + grp.count))); g.clearGroups(); return g.toNonIndexed(); }
+  const g = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(geo.attributes)) g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(grp.start * a.itemSize, (grp.start + grp.count) * a.itemSize), a.itemSize, a.normalized));
+  return g;
+}
 function mergeStatic(root) {
   const skip = new Set(Object.values(taskMarkers)), groups = new Map(), victims = [];
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  root.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.userData.dynamic || o.material.transparent) return;
-    for (let p = o.parent; p; p = p.parent) { if (skip.has(p) || p.userData.dynamic) return; }
-    const k = o.material.uuid + '|' + o.castShadow + o.receiveShadow;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+  // materiales que también usan objetos que se mueven o cambian: no se juntan con otros
+  root.traverse(o => { if (!o.material) return; let dyn = !!o.userData.dynamic; for (let p = o.parent; p && !dyn; p = p.parent) if (skip.has(p) || p.userData.dynamic) dyn = true; if (dyn || o.userData.fluo || o.isSprite || o.isInstancedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => keepMat.add(m)); });
+  const add = (o, geo, mat) => {
+    if (mat.transparent) return false;
+    const cn = canon(mat); mat = cn.mat;
+    let g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    if (cn.color) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = cn.color.r; a[i * 3 + 1] = cn.color.g; a[i * 3 + 2] = cn.color.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     g.clearGroups(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-    if (!groups.has(k)) groups.set(k, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [] });
-    groups.get(k).geos.push(g); victims.push(o);
+    // por zonas: así la cámara y la sombra del farol solo dibujan lo que tienen cerca
+    g.computeBoundingBox(); const bb = g.boundingBox, bc = bb.getCenter(new THREE.Vector3()), big = bb.max.x - bb.min.x > CELL * 1.5 || bb.max.z - bb.min.z > CELL * 1.5;
+    const k = mat.uuid + '|' + (big ? 'big' : Math.floor(bc.x / CELL) + ',' + Math.floor(bc.z / CELL));
+    if (!groups.has(k)) groups.set(k, { mat, cast: false, recv: true, geos: [] });
+    const gr = groups.get(k); gr.cast ||= o.castShadow; gr.geos.push(g); return true;
+  };
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.dynamic) return;
+    for (let p = o.parent; p; p = p.parent) { if (skip.has(p) || p.userData.dynamic) return; }
+    if (Array.isArray(o.material)) {
+      if (o.material.some(m => m.transparent) || !o.geometry.groups.length) return;
+      o.geometry.groups.forEach(grp => add(o, subGeo(o.geometry, grp), o.material[grp.materialIndex]));
+      victims.push(o); return;
+    }
+    if (o.material.transparent) return;
+    if (add(o, o.geometry, o.material)) victims.push(o);
   });
   victims.forEach(o => o.parent.remove(o));
-  for (const { mat, cast, recv, geos } of groups.values()) for (let i = 0; i < geos.length; i += 400) { const mg = mergeGeometries(geos.slice(i, i + 400), false); if (!mg) continue; const m = new THREE.Mesh(mg, mat); m.castShadow = cast; m.receiveShadow = recv; root.add(m); }
+  for (const { mat, cast, recv, geos } of groups.values()) for (let i = 0; i < geos.length; i += 600) { const mg = mergeGeometries(geos.slice(i, i + 600), false); if (!mg) continue; const m = new THREE.Mesh(mg, mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.updateMatrix(); mg.computeBoundingSphere(); m.userData.chunk = true; root.add(m); chunks.push(m); }
+  const fl = new Set(); flames.forEach(f => { fl.add(f.f); fl.add(f.c); });
+  root.traverse(o => { if (o.isSprite && !fl.has(o)) farSprites.push(o); });
+  matSig.clear(); keepMat.clear();
 }
 const purge = arr => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].owner === 'map') arr.splice(i, 1); };
 export function clearMap() {
@@ -230,6 +285,8 @@ export function clearMap() {
   scene.remove(mapRoot);
   mapRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   [colliders, anchors, flames, fires, animated, scarePts].forEach(purge);
+  for (let i = chunks.length - 1; i >= 0; i--) if (!chunks[i].parent || chunks[i].parent === mapRoot) chunks.splice(i, 1);
+  for (let i = farSprites.length - 1; i >= 0; i--) { let q = farSprites[i]; while (q.parent && q !== mapRoot) q = q.parent; if (q === mapRoot) farSprites.splice(i, 1); }
   wallBoxes.length = 0; segs.length = 0; lockPanels.length = 0; doorLeaves.length = 0;
   mapRoot = null; builtMap = null;
 }
@@ -241,12 +298,13 @@ export function buildMap(id) {
   R.root = mapRoot; R.owner = 'map'; R.H = MAP.WALL_H;
   hd(M.stone, 'stone', 2, 2); hd(M.path, 'stone', 3, 8);
   buildWallsAll(); buildFloors(); DRESS[id](); buildSecurity(); markers();
+  noTransmission(mapRoot);
   mergeStatic(mapRoot);
   sky.visible = !!MAP.sky;
   builtMap = id; R.root = scene;
 }
 export function buildLobbyArea() {
   lobbyRoot = new THREE.Group(); lobbyRoot.name = 'lobby'; scene.add(lobbyRoot);
-  R.root = lobbyRoot; R.owner = 'lobby'; buildLobby(); mergeStatic(lobbyRoot); R.root = scene; R.owner = 'map';
+  R.root = lobbyRoot; R.owner = 'lobby'; buildLobby(); noTransmission(lobbyRoot); mergeStatic(lobbyRoot); R.root = scene; R.owner = 'map';
   for (let i = 0; i < dust.N; i++) dust.p.set([rnd(0, 72), rnd(.2, 3.4), rnd(0, 60)], i * 3);
 }

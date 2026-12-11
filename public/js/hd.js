@@ -1,12 +1,12 @@
 // =====================================================================
 // Texturas HD (hechas desde cero con tools/gentex.py): color + relieve (normal) + rugosidad
-// Bajo = 1K · Medio = 2K · Alto / Ultra = 4K. Una sola descarga; la calidad elige cuál se usa.
+// Bajo = 1K · Medio / Alto = 2K · Ultra = 4K. Una sola descarga; la calidad elige cuál se usa.
 // Mientras cargan, se ve la textura anterior (no se queda nada en negro).
 // =====================================================================
 import * as THREE from 'three';
 import { Q, onQuality, renderer } from './gfx.js';
 
-const RES = { bajo: '1k', medio: '2k', alto: '4k', ultra: '4k' };
+const RES = { bajo: '1k', medio: '2k', alto: '2k', ultra: '4k' };
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 const loader = new THREE.TextureLoader();
 const base = new Map();   // 'nombre_k_res' -> Promise<Texture>
@@ -33,6 +33,7 @@ function load(name, k, res) {
 
 // Registra un material para que use la textura HD `name`, repetida rx × ry veces.
 // opt: { normal: fuerza del relieve, rough: multiplicador de rugosidad, tint: color, tileTint: [arriba, abajo] }
+export const isHD = m => users.has(m);
 export function hd(mat, name, rx, ry, opt = {}) {
   if (!mat || off) return mat;
   const prev = users.get(mat);

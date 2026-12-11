@@ -52,8 +52,13 @@ export const Grade = {
       gl_FragColor=vec4(col,1.);
     }`
 };
+// resolución interna: nunca más de ~1440p de píxeles reales (en 4K se ve igual de bien y va mucho más fluido)
+// y una escala automática (dyn) que baja un poco si el juego no llega a los FPS de la pantalla
+export const DYN = { k: 1 };
+function pixelRatio() { const cap = Math.sqrt((2560 * 1440) / (innerWidth * innerHeight)); return Math.min(devicePixelRatio, 1.5, Math.max(.5, cap)) * Q.scale * DYN.k; }
+export function setDyn(k) { DYN.k = k; if (!composer) return; const pr = pixelRatio(); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); renderer.setSize(innerWidth, innerHeight, false); }
 export function buildPipeline() {
-  const pr = Math.min(devicePixelRatio, 2) * Q.scale;
+  const pr = pixelRatio();
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
   canvas.style.width = '100vw'; canvas.style.height = '100vh';
   const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: Q.msaa });
@@ -236,7 +241,7 @@ export const M = {
   leaf: new THREE.MeshStandardMaterial({ color: '#1e4a22', roughness: .7 }),
   deadLeaf: new THREE.MeshStandardMaterial({ color: '#3a3018', roughness: .9 }),
   clay: new THREE.MeshStandardMaterial({ color: '#7a3e22', roughness: .9 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: '#9fb8c0', roughness: .05, transmission: .7, thickness: .1, transparent: true, opacity: .5 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#9fb8c0', roughness: .05, transparent: true, opacity: .35, depthWrite: false }),
   porcelain: new THREE.MeshPhysicalMaterial({ color: '#f2efe8', roughness: .2, clearcoat: 1 }),
   bottle: new THREE.MeshPhysicalMaterial({ color: '#1a3a1a', roughness: .1, metalness: .1, clearcoat: 1 }),
   barrel: new THREE.MeshStandardMaterial({ color: '#4a2a14', roughness: .75 }),

@@ -46,7 +46,7 @@ export class LocalConn {
       }
       Object.assign(this.room.settings, { discussion: 10, voting: 35, killCd: D.killCd, impostors: D.imp });
     });
-    this.timer = setInterval(() => this.room.tick(), 66);
+    this.timer = setInterval(() => this.room.tick(), 50);
   }
   send(m) { if (m.t === 'start' && this.room.state === 'lobby') return this.room.start(); this.room.handle(1, m); }
   close() { clearInterval(this.timer); this.room.clearTimers(); this.room.players.forEach(p => clearTimeout(p.offTimer)); this.room.players.clear(); }

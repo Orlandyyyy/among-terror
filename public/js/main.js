@@ -2,9 +2,9 @@
 // AMONG TERROR v0.1 — juego principal (primera persona)
 // =====================================================================
 import * as THREE from 'three';
-import { renderer, scene, camera, Q, Grade, setQuality, render, renderTo, onQuality, softDot, rnd, clamp, tex } from './gfx.js';
+import { renderer, scene, camera, Q, Grade, setQuality, render, renderTo, onQuality, softDot, rnd, clamp, tex, DYN, setDyn } from './gfx.js';
 import { hdReady } from './hd.js';
-import { buildMap, buildLobbyArea, colliders, segs, anchors, flames, fires, animated, lockPanels, scarePts, taskMarkers, rainMat, dust, rain, fireFx, sky, builtMap, mapRoot } from './world.js';
+import { buildMap, buildLobbyArea, colliders, segs, anchors, flames, fires, animated, lockPanels, scarePts, taskMarkers, rainMat, dust, rain, fireFx, sky, builtMap, mapRoot, lobbyRoot, chunks, cullChunks } from './world.js';
 import { MAP, MAPS, MAP_LIST, LOBBY, roomAt, pairTask } from './map.js';
 import { drawBoard } from './world-lobby.js';
 import { makeGuest, animate, setGhost, resetPose, disposeGuest, makeViewmodel, makePet, updatePet } from './chars.js';
@@ -50,7 +50,7 @@ const TIPS = [
 startI18n();
 applySaved(camera, renderer);
 const vm = makeViewmodel(camera, S.color);
-const lantern = new THREE.PointLight('#ffad5c', 13, 10, 1.4); lantern.castShadow = true; lantern.shadow.bias = -.004; lantern.shadow.radius = 3; scene.add(lantern);
+const lantern = new THREE.PointLight('#ffad5c', 13, 10, 1.4); lantern.castShadow = true; lantern.shadow.camera.far = 8; lantern.shadow.bias = -.004; lantern.shadow.radius = 3; scene.add(lantern);
 const hemi = new THREE.HemisphereLight('#5a5f9a', '#1a0c0a', .3); scene.add(hemi);
 let pool = [];
 function buildPool() { pool.forEach(l => scene.remove(l)); pool = []; for (let i = 0; i < Q.lights; i++) { const l = new THREE.PointLight('#fff', 0, 10, 1.5); scene.add(l); pool.push(l); } lantern.castShadow = Q.shadows; lantern.shadow.mapSize.set(Q.shadowSize, Q.shadowSize); lantern.shadow.map?.dispose(); lantern.shadow.map = null; dust.pts.visible = Q.preset !== 'bajo'; }
@@ -164,7 +164,7 @@ async function ensureMap(id) {
   if (builtMap === id) return;
   showLoading(true); setBar(15, 'Viajando a ' + MAPS[id].name); await frameWait();
   buildMap(id); afterMapBuilt(); setBar(45, 'Cargando texturas HD'); await hdReady(); setBar(70, 'Encendiendo las velas'); await frameWait();
-  try { renderer.compile(scene, camera); } catch { } setBar(100, MAPS[id].name); await sleep(700); showLoading(false);
+  warmUp(); setBar(100, MAPS[id].name); await sleep(700); showLoading(false);
 }
 let fluoMeshes = [];
 // superficie bajo los pies (para el sonido de los pasos) y eco de cada lugar
@@ -176,6 +176,11 @@ function verbKind(r, outside) {
   if (r.floor === 'stone' || r.wall === 'brick') return 'stone';
   const area = r.rects.reduce((a, [x0, z0, x1, z1]) => a + (x1 - x0) * (z1 - z0), 0);
   return area > 300 ? 'hall' : r.wall === 'tile' ? 'tiled' : 'room';
+}
+// precarga shaders y texturas en la GPU para que no haya tirones la primera vez que se ve algo
+function warmUp() {
+  try { chunks.forEach(m => m.visible = true); renderer.compile(scene, camera);
+    const seen = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'metalnessMap', 'aoMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); renderer.initTexture(t); } } }); } catch { }
 }
 function afterMapBuilt() { fluoMeshes = []; mapRoot?.traverse(o => { if (o.userData.fluo) fluoMeshes.push(o); }); fireFx.on = [false, false]; S.lastMap = MAP.id; save(); }
 
@@ -330,7 +335,7 @@ function onMsg(m) {
     case 'start': onStart(m); break;
     case 'resync': onResync(m); break;
     case 'rejoinFail': G.reconnecting = false; $('reconn').classList.add('hide'); if (G.mode === 'lobby' && G.room) { G.conn.send({ t: 'join', code: G.room.code }); toast('Reconectado a la sala.'); } else { toast('La partida ya no existe.', 4000); backToMenu(); } break;
-    case 's': for (const [id, x, z, ry, mv, sn, dead] of m.p) { if (id === G.myId) continue; const p = G.players.get(id); if (!p) continue; p.tx = x; p.tz = z; p.ry = ry; p.mv = mv; p.sn = sn; if (dead) p.dead = true; } EX.X.hbS = m.hb || 0; EX.X.scared = m.sc || []; if (m.b) EX.onBodyPos(m.b); break;
+    case 's': { let tn = performance.now(); if (m.ts != null) { const o = tn - m.ts; G.tsOff = G.tsOff == null || o < G.tsOff || o - G.tsOff > 1000 ? o : G.tsOff + (o - G.tsOff) * .01; tn = m.ts + G.tsOff; } for (const [id, x, z, ry, mv, sn, dead] of m.p) { if (id === G.myId) continue; const p = G.players.get(id); if (!p) continue; pushSnap(p, tn, x, z, ry); p.tx = x; p.tz = z; p.ry = ry; p.mv = mv; p.sn = sn; if (dead) p.dead = true; } EX.X.hbS = m.hb || 0; EX.X.scared = m.sc || []; if (m.b) EX.onBodyPos(m.b); break; }
     case 'pos': G.me.x = m.x; G.me.z = m.z; break;
     case 'progress': G.progress = m.total ? m.done / m.total : 0; $('tBar').style.width = G.progress * 100 + '%'; break;
     case 'killed': onKilled(m); break;
@@ -868,6 +873,7 @@ function setMode(m) {
   if (m !== 'play' && m !== 'lobby') { $('prompt').classList.add('hide'); $('sneak').classList.add('hide'); }
   if (m !== 'play') $('tut').classList.add('hide'); else if (G.tut) $('tut').classList.remove('hide');
   vm.g.visible = (m === 'play' || m === 'lobby') && !G.dead;
+  if (lobbyRoot) lobbyRoot.visible = m === 'lobby';
   document.body.classList.toggle('cine', m === 'eject' || !!G.scare);
   for (const id in taskMarkers) if (m === 'lobby' || m === 'menu') taskMarkers[id].visible = false;
 }
@@ -1039,10 +1045,21 @@ const clock = new THREE.Clock();
 let fpsT = 0, fpsN = 0, sendT = 0, bolt = -1, nextBolt = 8, lastRoom = '', bobY = 0, stepPhase = 0;
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 const lightCands = [];
+// resolución automática: si el juego no llega a los FPS de tu pantalla baja un poco la resolución interna, y la sube cuando sobra
+const AR = { t: 0, n: 0, best: 0, good: 0 };
+function autoRes(dt) {
+  if (!(G.mode === 'play' || G.mode === 'lobby' || G.mode === 'menu') || document.hidden) { AR.t = AR.n = 0; return; }
+  AR.t += dt; AR.n++; if (AR.t < 2) return;
+  const fps = AR.n / AR.t; AR.t = AR.n = 0; AR.best = Math.max(AR.best * .98, fps);
+  // objetivo: nunca por debajo de ~60 FPS (en pantallas de 120-240 Hz no se baja la calidad solo por no llegar a 240)
+  const low = Math.min(55, AR.best * .9);
+  if (fps < low && DYN.k > .6) { setDyn(Math.max(.6, +(DYN.k - .1).toFixed(2))); AR.good = 0; }
+  else if ((fps > 72 || fps > AR.best * .95) && DYN.k < 1 && ++AR.good >= 4) { setDyn(Math.min(1, +(DYN.k + .05).toFixed(2))); AR.good = 0; }
+}
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), window.__maxDt || .05), t = clock.elapsedTime;
-  fpsN++; fpsT += dt; if (fpsT > .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS · ' + Q.preset.toUpperCase(); fpsN = 0; fpsT = 0; }
+  fpsN++; fpsT += dt; if (fpsT > .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS · ' + Q.preset.toUpperCase() + (DYN.k < 1 ? ' · ' + Math.round(DYN.k * 100) + '%' : ''); fpsN = 0; fpsT = 0; }
   if (G.mode === 'boot') return;
   const GL = Grade.live; if (GL) GL.time.value = t;
 
@@ -1056,7 +1073,8 @@ function frame() {
   if (GL) GL.flash.value = fl * (outside ? .12 : .03);
   hemi.intensity = (outside ? (MAP.sky && G.mode !== 'lobby' ? .45 : .55) : .28) + fl * (outside ? 2.5 : .3);
   const lightsOn = !G.blackout;
-  for (const f of flames) { const k = .85 + .15 * Math.sin(t * 13 + f.s) * Math.sin(t * 7.3 + f.s * 2); if (!f.bulb) f.f.scale.set(.12 * k, .2 * (2 - k), 1); f.f.visible = f.c.visible = lightsOn; }
+  const cpx = camera.position.x, cpz = camera.position.z;
+  for (const f of flames) { if (!f.wp) { f.wp = new THREE.Vector3(); f.f.getWorldPosition(f.wp); } const near = Math.abs(f.wp.x - cpx) < 24 && Math.abs(f.wp.z - cpz) < 24; f.f.visible = f.c.visible = lightsOn && near; if (!near) continue; const k = .85 + .15 * Math.sin(t * 13 + f.s) * Math.sin(t * 7.3 + f.s * 2); if (!f.bulb) f.f.scale.set(.12 * k, .2 * (2 - k), 1); }
   for (const a of animated) a.fn(t, dt);
   if (dust.pts.visible) { for (let i = 0; i < dust.N; i++) dust.p[i * 3 + 1] += Math.sin(t * .3 + i) * dt * .04; dust.pts.geometry.attributes.position.needsUpdate = true; }
   rain.l.visible = outside && rainy; if (rain.l.visible) { const p = rain.p; for (let i = 0; i < rain.N; i++) { const o = i * 6; p[o + 1] -= dt * 16; p[o + 4] -= dt * 16; if (p[o + 1] < 0) { const x = camera.position.x + rnd(-14, 14), z = camera.position.z + rnd(-14, 14), y = rnd(8, 14); p.set([x, y, z, x + .04, y - .55, z + .02], o); } } rain.l.geometry.attributes.position.needsUpdate = true; }
@@ -1067,6 +1085,7 @@ function frame() {
   for (const m of fluoMeshes) m.material.emissiveIntensity = G.blackout ? .05 : G.flickT > 0 && Math.random() < .5 ? .1 : 2.2;
   updateFire(dt); updateFx(dt); updateScares(dt, t); EX.updateExtras(dt, t); updateBattery(dt, t);
 
+  cullChunks(camera, 40); autoRes(dt);
   // ---------- modos ----------
   if (G.mode === 'menu') { menuCam(t); updateGuests(dt, t); updateLights(t); render(); return; }
   if (G.mode === 'reveal') { revealT += dt; stageAnim(ST.reveal, dt, t, revealT); if (revealT >= 99) { revealT = 0; $('veil').style.opacity = 1; G.mode = 'x'; setTimeout(() => { $('reveal').classList.add('hide'); $('veil').style.opacity = 0; beginPlay(); }, 500); } renderTo(ST.reveal.sc, ST.reveal.cam); return; }
@@ -1110,7 +1129,7 @@ function frame() {
   scene.fog.density = Q.fog * (dark && !G.dead ? 2.4 : 1) * (outside ? .6 : 1) * (1 + G.fogK * (G.role === "impostor" ? 2 : 6));
   scene.fog.color.setRGB(.0015 + G.fogK * .035, .001 + G.fogK * .035, .003 + G.fogK * .04);
   // red
-  sendT += dt; if (sendT > .066 && (G.mode === 'play' || G.mode === 'lobby')) { sendT = 0; G.conn?.send({ t: 'move', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), ry: +G.me.ry.toFixed(2), mv: moving ? 1 : 0, sn: sneak ? 1 : 0 }); }
+  sendT += dt; if (sendT > .05 && (G.mode === 'play' || G.mode === 'lobby')) { sendT = 0; G.conn?.send({ t: 'move', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), ry: +G.me.ry.toFixed(2), mv: moving ? 1 : 0, sn: sneak ? 1 : 0 }); }
   if (G.conn?.local) for (const b of G.conn.bots) b.update(dt);
   // música de tensión (sabotajes y muertes cercanas)
   if (G.mode === 'play' && !G.dead && !G.scare) setMusic(G.sab || now() < G.tensionT ? 'tension' : 'game');
@@ -1140,7 +1159,7 @@ async function nextShot() {
   if (k >= TOUR.shots.length) { // siguiente mapa
     const ids = MAP_LIST.map(m => m.id), nid = ids[(ids.indexOf(MAP.id) + 1) % ids.length];
     if (G.mode !== 'menu') { veil.style.opacity = 0; TOUR.busy = false; return; }
-    buildMap(nid); afterMapBuilt(); await Promise.race([hdReady(), sleep(2500)]); try { renderer.compile(scene, camera); } catch { }
+    buildMap(nid); afterMapBuilt(); await Promise.race([hdReady(), sleep(2500)]); warmUp();
     TOUR.shots = tourShots(MAP); k = 0;
   }
   TOUR.k = k; TOUR.t0 = now(); TOUR.map = MAP.id; veil.style.opacity = 0; TOUR.busy = false;
@@ -1186,11 +1205,31 @@ function updateViewmodel(dt, t, moving, bobAmt) {
   else if (ka.style === 'arrastrar') { vm.left.visible = true; const r = k < .3 ? k / .3 : 1 - (k - .3) / .5; vm.left.position.set(-.18, -.25, -.45 - r * .25); vm.left.rotation.x = -r * .5; if (k > .8) reset(); }
   else { vm.right.rotation.x = k < .1 ? -k * 6 : -.6 + (k - .1) * 2; if (k > .4) reset(); } // disparo del sheriff
 }
+// interpolación: los demás se dibujan ~110 ms en el pasado, entre dos posiciones reales del servidor → movimiento suave aunque la red tenga tirones
+const INTERP = 100;
+function pushSnap(p, t, x, z, ry) {
+  const b = p.buf || (p.buf = []), l = b[b.length - 1];
+  if (l && Math.hypot(x - l.x, z - l.z) > 4) b.length = 0; // teletransporte (ventila, reunión): sin deslizar
+  b.push({ t, x, z, ry }); if (b.length > 12) b.shift();
+}
+function interp(p, c) {
+  const b = p.buf; if (!b || !b.length) return false;
+  const rt = performance.now() - INTERP, last = b[b.length - 1];
+  if (performance.now() - last.t > 600) { p.buf = null; return false; }
+  let a = b[0], z = last;
+  if (rt <= b[0].t) z = a; else for (let i = 0; i < b.length - 1; i++) if (b[i].t <= rt && b[i + 1].t >= rt) { a = b[i]; z = b[i + 1]; break; }
+  let k = z.t > a.t ? (rt - a.t) / (z.t - a.t) : 1;
+  if (rt > last.t && b.length > 1) { const pv = b[b.length - 2]; a = pv; z = last; k = 1 + Math.min(100, rt - last.t) / Math.max(1, last.t - pv.t); } // se adelanta un poco si llega tarde
+  k = Math.max(0, Math.min(1.6, k));
+  c.x = a.x + (z.x - a.x) * k; c.z = a.z + (z.z - a.z) * k;
+  let d = z.ry - a.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); c.ry = a.ry + d * Math.min(1, k);
+  return true;
+}
 function updateGuests(dt, t) {
   G.players.forEach((p, id) => {
     const c = p.c; if (!c) return;
     const k = 1 - Math.pow(.0008, dt), px = c.x, pz = c.z;
-    if (G.mode !== 'meeting' && G.mode !== 'splash' && !(G.scare && G.scare.by === p)) { c.x += (p.tx - c.x) * k; c.z += (p.tz - c.z) * k; c.ry = p.ry; }
+    if (G.mode !== 'meeting' && G.mode !== 'splash' && !(G.scare && G.scare.by === p)) { if (!interp(p, c)) { c.x += (p.tx - c.x) * k; c.z += (p.tz - c.z) * k; c.ry = p.ry; } }
     c.speed = Math.hypot(c.x - px, c.z - pz) / Math.max(dt, 1e-4); if (c.speed < .4) c.speed = 0;
     const show = G.mode === 'menu' ? false : p.dead ? G.dead && G.mode === 'play' : true;
     c.root.visible = show;
@@ -1323,4 +1362,4 @@ setMode('boot');
 addEventListener('pointerdown', () => { initAudio(); if (G.mode === 'menu') setMusic('menu'); }, { once: true });
 frame();
 boot();
-window.__AT = { G, S, startPractice, onMsg, MAP: () => MAP, EX, scene, THREE };
+window.__AT = { G, S, startPractice, onMsg, MAP: () => MAP, EX, scene, THREE, renderer, camera, Q };

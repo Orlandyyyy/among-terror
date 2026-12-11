@@ -118,6 +118,8 @@ async function install() {
 function play() {
   const ins = installed(); if (!ins) return { ok: false, msg: 'El juego no está instalado.' };
   const exe = path.join(S.installDir, ins.exe);
+  // Windows: que el juego use siempre la tarjeta gráfica potente (NVIDIA/AMD) y no la integrada
+  try { require('child_process').execFileSync('reg', ['add', 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences', '/v', exe, '/t', 'REG_SZ', '/d', 'GpuPreference=2;', '/f'], { stdio: 'ignore', windowsHide: true }); } catch { }
   const ch = spawn(exe, ['--from-launcher'], { cwd: S.installDir, detached: true, stdio: 'ignore' }); ch.unref();
   if (S.closeOnPlay) setTimeout(() => app.quit(), 1500); else win?.minimize();
   return { ok: true };
