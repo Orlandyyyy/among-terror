@@ -1,7 +1,7 @@
 {
   "name": "among-launcher",
   "productName": "Among Launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Among Launcher - instala y juega Among Terror",
   "author": "Orlandy.dev",
   "main": "main.js",

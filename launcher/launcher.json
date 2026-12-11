@@ -1,18 +1,26 @@
 {
   "site": "https://among-terror.onrender.com",
   "game": {
-    "version": "0.1.0",
-    "tagline": "PRIMERA VERSIÓN",
-    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.0/AmongTerror-0.1.0-win64.zip",
-    "size": 338842308,
-    "sha256": "f537ecab0dbc4b5cf21876927c33ceab10e64025abe7624256033cc6d94c72be",
+    "version": "0.1.1",
+    "tagline": "OPTIMIZADA",
+    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.1/AmongTerror-0.1.1-win64.zip",
+    "size": 338847475,
+    "sha256": "33df061ba99f30ef909f3e08b392073d650592b5cb6990447a0aebfca70e3009",
     "exe": "Among Terror.exe"
   },
   "launcher": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://github.com/Orlandyyyy/among-terror/releases/latest/download/AmongLauncherSetup.exe"
   },
   "news": [
+    {
+      "tag": "OPTIMIZACIÓN",
+      "title": "Más fluido que nunca",
+      "short": "El juego dibuja 3 veces menos cosas por fotograma y usa siempre tu tarjeta gráfica potente.",
+      "text": "Optimizamos todo el juego: los mapas y los personajes se dibujan con muchas menos llamadas a la tarjeta gráfica, el vidrio ya no obliga a dibujar la escena dos veces, la resolución se ajusta sola para no bajar de 60 FPS, las laptops con dos tarjetas usan siempre la potente y los demás jugadores se mueven suave en partidas online.",
+      "img": "salon.jpg",
+      "date": "Diciembre 2026"
+    },
     {
       "tag": "TERROR",
       "title": "Gritos, puertas y tu nombre",

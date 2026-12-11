@@ -77,5 +77,5 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => { const r = p.room; if (!r) return; r.disconnect(p.id); if (!r.humans && !r.players.size) { r.clearTimers(); rooms.delete(r.code); } else if (!r.humans) setTimeout(() => { if (!r.humans) { r.clearTimers(); rooms.delete(r.code); } }, 65000); });
 });
-setInterval(() => rooms.forEach(r => r.tick()), 66);
+setInterval(() => rooms.forEach(r => r.tick()), 50);
 server.listen(PORT, () => console.log(`Among Terror v${VERSION} en http://localhost:${PORT}`));
