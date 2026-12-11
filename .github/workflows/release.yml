@@ -9,15 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: assets, lfs: false }
-      - name: Unir archivos
-        run: |
-          mkdir out
-          cat parts/game.part* > out/AmongTerror-0.1.1-win64.zip
-          cat parts/launcher.part* > out/AmongLauncherSetup.exe
-          sha256sum out/*
-      - name: Crear release v0.1.1
+        with: { ref: assets }
+      - name: Subir el launcher en .zip a v0.1.1
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete v0.1.1 -y -R ${{ github.repository }} || true
-          gh release create v0.1.1 out/AmongTerror-0.1.1-win64.zip out/AmongLauncherSetup.exe -R ${{ github.repository }} --target main --title "Among Terror v0.1.1" --notes-file notes.md --latest
+          mkdir out && cat parts/lzip.part* > out/AmongLauncherSetup.zip && sha256sum out/*
+          gh release upload v0.1.1 out/AmongLauncherSetup.zip --clobber -R ${{ github.repository }}
