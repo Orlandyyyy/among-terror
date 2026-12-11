@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Among Launcher</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div class="title"><b>AMONG <i>LAUNCHER</i></b><span id="lv"></span><div class="drag"></div><div class="win"><button data-w="min" title="Minimizar">—</button><button data-w="max" title="Maximizar">☐</button><button data-w="close" class="x" title="Cerrar">✕</button></div></div>
+<nav>
+  <div class="logo">AMONG<span>LAUNCHER</span></div>
+  <a data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="Inicio">Inicio</span></a>
+  <a data-v="lib"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-t="Biblioteca">Biblioteca</span></a>
+  <a data-v="news"><svg viewBox="0 0 24 24"><path d="M4 4h16v14H6l-2 3z"/><path d="M8 9h8M8 13h5"/></svg><span data-t="Noticias">Noticias</span></a>
+  <a data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span data-t="Ajustes">Ajustes</span></a>
+  <div class="sp"></div>
+  <div id="dlMini" class="hide"><small data-t="Descargando">Descargando</small><div class="bar"><i></i></div><b>0%</b></div>
+  <div class="user"><img src="img/icon.png" alt=""><div>Orlandy.dev<small id="online">● <span data-t="Conectado">Conectado</span></small></div></div>
+</nav>
+<main>
+  <!-- INICIO -->
+  <section id="v-home" class="view on">
+    <div class="hero" style="background-image:url(img/salon.jpg)">
+      <div class="hc">
+        <div class="tag" id="hTag"></div>
+        <h1>AMONG<i>TERROR</i></h1>
+        <p data-t="hero">Juego de terror online en primera persona. Haz tus misiones, descubre al asesino… o sé tú quien apague las luces.</p>
+        <div class="row"><button class="btn" id="mainBtn">…</button><button class="btn2" id="toLib" data-t="Ver en la biblioteca">Ver en la biblioteca</button></div>
+        <div class="meta"><div><span data-t="Versión">Versión</span><b id="mVer">—</b></div><div><span data-t="Tamaño">Tamaño</span><b id="mSize">—</b></div><div><span data-t="Jugadores">Jugadores</span><b>3 – 20</b></div><div><span data-t="Idiomas">Idiomas</span><b>ES · EN · PT · DE</b></div></div>
+      </div>
+      <div class="dl hide" id="dlBox"><h4><span id="dlT">Descargando</span> <span id="dlP">0%</span></h4><div class="bar"><i id="dlBar"></i></div><div class="s"><span id="dlA"></span><span id="dlB"></span></div><button class="lnk" id="dlCancel" data-t="Cancelar">Cancelar</button></div>
+    </div>
+    <div class="sec"><h3><span data-t="NOTICIAS Y NOVEDADES">NOTICIAS Y NOVEDADES</span> <a id="allNews" data-t="Ver todo →">Ver todo →</a></h3><div class="cards" id="homeNews"></div></div>
+  </section>
+  <!-- BIBLIOTECA -->
+  <section id="v-lib" class="view">
+    <h2 class="vt" data-t="Biblioteca">Biblioteca</h2>
+    <div class="game">
+      <div class="gimg" style="background-image:url(img/carpa.jpg)"><div class="gl">AMONG<i>TERROR</i></div></div>
+      <div class="gi">
+        <div class="st" id="gState"></div>
+        <button class="btn" id="libBtn">…</button>
+        <div class="dl2 hide" id="dl2"><div class="bar"><i id="dl2Bar"></i></div><div class="s"><span id="dl2A"></span><span id="dl2B"></span></div></div>
+        <div class="kv"><span data-t="Versión instalada">Versión instalada</span><b id="gIns">—</b></div>
+        <div class="kv"><span data-t="Última versión">Última versión</span><b id="gLast">—</b></div>
+        <div class="kv"><span data-t="Carpeta">Carpeta</span><b id="gDir" class="dir"></b></div>
+        <div class="row2"><button class="btn2" id="openDir" data-t="Abrir carpeta">Abrir carpeta</button><button class="btn2 red" id="uninst" data-t="Desinstalar">Desinstalar</button></div>
+      </div>
+    </div>
+    <h3 class="sub" data-t="Galería">Galería</h3>
+    <div class="gal"><img src="img/vest.jpg" alt=""><img src="img/quiro.jpg" alt=""><img src="img/camaras.jpg" alt=""><img src="img/morgue.jpg" alt=""><img src="img/asesino.jpg" alt=""><img src="img/dorm.jpg" alt=""></div>
+  </section>
+  <!-- NOTICIAS -->
+  <section id="v-news" class="view"><h2 class="vt" data-t="Noticias">Noticias</h2><div class="nlist" id="newsList"></div></section>
+  <!-- AJUSTES -->
+  <section id="v-set" class="view">
+    <h2 class="vt" data-t="Ajustes">Ajustes</h2>
+    <div class="opt"><div><b data-t="Carpeta de instalación">Carpeta de instalación</b><small id="sDir"></small></div><button class="btn2" id="sPick" data-t="Cambiar">Cambiar</button></div>
+    <div class="opt"><div><b data-t="Idioma del launcher">Idioma del launcher</b><small data-t="El juego tiene su propio idioma en sus ajustes.">El juego tiene su propio idioma en sus ajustes.</small></div><select id="sLang"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="de">Deutsch</option></select></div>
+    <div class="opt"><div><b data-t="Cerrar el launcher al jugar">Cerrar el launcher al jugar</b><small data-t="Si está apagado, el launcher se minimiza.">Si está apagado, el launcher se minimiza.</small></div><button class="tog" id="sClose"></button></div>
+    <div class="opt"><div><b data-t="Abrir al encender la PC">Abrir al encender la PC</b><small data-t="El launcher arranca solo con Windows.">El launcher arranca solo con Windows.</small></div><button class="tog" id="sAuto"></button></div>
+    <div class="opt"><div><b data-t="Página oficial">Página oficial</b><small id="sSite">among-terror.onrender.com</small></div><button class="btn2" id="sWeb" data-t="Abrir">Abrir</button></div>
+    <p class="foot">Among Launcher <span id="sVer"></span> · <span data-t="Desarrollado por">Desarrollado por</span> <b>Orlandy.dev</b></p>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,77 @@
+{
+  "name": "among-launcher",
+  "productName": "Among Launcher",
+  "version": "1.0.0",
+  "description": "Among Launcher - instala y juega Among Terror",
+  "author": "Orlandy.dev",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "dev.orlandy.amonglauncher",
+    "productName": "Among Launcher",
+    "copyright": "© 2026 Orlandy.dev",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "launcher.json",
+      "ui/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "AmongLauncherSetup.exe",
+      "executableName": "Among Launcher",
+      "legalTrademarks": "Orlandy.dev",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Among Launcher",
+      "menuCategory": false,
+      "runAfterFinish": true,
+      "license": "build/license.txt",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "uninstallDisplayName": "Among Launcher",
+      "language": "3082",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "multiLanguageInstaller": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "afterPack": "build/afterPack.cjs"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "among-terror",
+  "version": "0.5.0",
+  "description": "Among Terror — servidor del juego, página oficial y actualizaciones",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "author": "Orlandy.dev",
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+node_modules_build/
+dist/
+electron/public/
+electron/node_modules/
+launcher/node_modules/
+launcher/dist/
+*.zip

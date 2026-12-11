@@ -1,0 +1,57 @@
+{
+  "site": "https://among-terror.onrender.com",
+  "game": {
+    "version": "0.1.0",
+    "tagline": "PRIMERA VERSIÓN",
+    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.0/AmongTerror-0.1.0-win64.zip",
+    "size": 338842308,
+    "sha256": "f537ecab0dbc4b5cf21876927c33ceab10e64025abe7624256033cc6d94c72be",
+    "exe": "Among Terror.exe"
+  },
+  "launcher": {
+    "version": "1.0.0",
+    "url": "https://github.com/Orlandyyyy/among-terror/releases/latest/download/AmongLauncherSetup.exe"
+  },
+  "news": [
+    {
+      "tag": "TERROR",
+      "title": "Gritos, puertas y tu nombre",
+      "short": "Las víctimas gritan, las puertas se cierran solas y alguien susurra tu nombre.",
+      "text": "Cuando matan a alguien, su grito se oye en todo el mapa. Las puertas se cierran de golpe, los objetos se caen y, si estás solo, puede que oigas tu nombre en un susurro. Y ojo con el farol: la pila se acaba y tendrás que buscar pilas nuevas y cambiarlas en la mesa de faroles.",
+      "img": "dorm.jpg",
+      "date": "Diciembre 2026"
+    },
+    {
+      "tag": "NUEVO",
+      "title": "Partidas de 3 a 20 jugadores",
+      "short": "El dueño de la sala decide asesinos, tiempos y chat de voz. El mapa lo votan todos.",
+      "text": "Ahora caben hasta 20 jugadores por sala. El dueño configura cuántos asesinos hay, los segundos para hablar y para votar, y el chat de voz. Al empezar, todos votan el mapa y gana el que tenga más votos. Si eres asesino, ves a tus compañeros desde el principio.",
+      "img": "salon.jpg",
+      "date": "Diciembre 2026"
+    },
+    {
+      "tag": "ROLES",
+      "title": "Ningún rol es aburrido",
+      "short": "Sheriff que interroga, libreta del detective, alarmas del ingeniero y chat secreto.",
+      "text": "El sheriff puede interrogar a alguien cada ronda, el detective apunta sus pistas en una libreta y la enseña en la reunión, el ingeniero pone alarmas que le avisan cuando alguien pasa, los asesinos tienen chat secreto y hay misiones en pareja: ¿en quién confías?",
+      "img": "camaras.jpg",
+      "date": "Diciembre 2026"
+    },
+    {
+      "tag": "GRÁFICOS",
+      "title": "Texturas 4K y sonidos nuevos",
+      "short": "Todo hecho desde cero. Bájale la calidad si tu PC es sencilla.",
+      "text": "Pisos, paredes y techos con relieve y brillo real en 1K, 2K o 4K según tu calidad. Pasos distintos en cada piso, eco según el lugar, lluvia, viento y truenos nuevos.",
+      "img": "morgue.jpg",
+      "date": "Diciembre 2026"
+    },
+    {
+      "tag": "MODO",
+      "title": "Solitario contra bots",
+      "short": "Mapa y rol al azar, con dificultad fácil, normal o difícil.",
+      "text": "Juega solo contra bots que hacen misiones, mienten, votan y matan. En difícil, los asesinos culpan a otros y cazan mejor.",
+      "img": "carpa.jpg",
+      "date": "Diciembre 2026"
+    }
+  ]
+}
