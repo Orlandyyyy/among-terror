@@ -1,0 +1,64 @@
+name: Paquete MSIX para Microsoft Store
+on:
+  push:
+    branches: [store-build]
+permissions:
+  contents: write
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar el juego v0.1.1 y poner los archivos nuevos
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v0.1.1 -p "AmongTerror-0.1.1-win64.zip" -R ${{ github.repository }}
+          Expand-Archive AmongTerror-0.1.1-win64.zip -DestinationPath src
+          $app = "src\Among Terror-win32-x64\resources\app"
+          Remove-Item -Recurse -Force "$app\public"
+          Copy-Item -Recurse public "$app\public"
+          Copy-Item server.mjs, electron\main.js, electron\package.json $app -Force
+          New-Item -ItemType Directory pkg | Out-Null
+          Move-Item "src\Among Terror-win32-x64" "pkg\app"
+          Copy-Item -Recurse store\Assets pkg\Assets
+          $id = Get-Content store\identity.json | ConvertFrom-Json
+          (Get-Content store\AppxManifest.xml -Raw).Replace('{{NAME}}', $id.name).Replace('{{PUBLISHER}}', $id.publisher).Replace('{{PUBLISHER_DISPLAY}}', $id.publisherDisplay).Replace('{{VERSION}}', $id.version) | Set-Content pkg\AppxManifest.xml -Encoding utf8
+      - name: Crear el paquete
+        shell: pwsh
+        run: |
+          $kit = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
+          "SDK: $kit"
+          & "$kit\makepri.exe" createconfig /cf priconfig.xml /dq es-ES /o
+          & "$kit\makepri.exe" new /pr pkg /cf priconfig.xml /mn pkg\AppxManifest.xml /of pkg\resources.pri /o
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $id = Get-Content store\identity.json | ConvertFrom-Json
+          & "$kit\makeappx.exe" pack /d pkg /p "AmongTerror-$($id.version).msix" /o
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem *.msix | Format-Table Name, Length
+      - name: Probar que el paquete se instala y el juego arranca
+        shell: pwsh
+        run: |
+          $kit = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).DirectoryName
+          $id = Get-Content store\identity.json | ConvertFrom-Json
+          Copy-Item "AmongTerror-$($id.version).msix" test.msix
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $id.publisher -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          & "$kit\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint test.msix
+          Add-AppxPackage test.msix
+          $p = Get-AppxPackage -Name $id.name
+          "Instalado: $($p.PackageFullName)"
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!AmongTerror"
+          Start-Sleep 25
+          $procs = Get-Process | Where-Object { $_.ProcessName -like 'Among Terror*' }
+          "Procesos del juego: $($procs.Count)"
+          if ($procs.Count -lt 1) { exit 1 }
+      - name: Subir el paquete
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $id = Get-Content store\identity.json | ConvertFrom-Json
+          $tag = "store-$($id.version)"
+          gh release delete $tag -y --cleanup-tag -R ${{ github.repository }} 2>$null
+          gh release create $tag "AmongTerror-$($id.version).msix" --prerelease --latest=false --title "Paquete para Microsoft Store $($id.version)" --notes "Paquete MSIX para subir a Partner Center (no es para descargar directo)." -R ${{ github.repository }}
