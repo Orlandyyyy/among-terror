@@ -28,6 +28,12 @@ const server = http.createServer((req, res) => {
   if (u === '/health') { res.writeHead(200); return res.end('ok'); }
   // información para Among Launcher (versión del juego, descarga y noticias)
   if (u === '/launcher.json') return fs.readFile(path.join(DIR, 'launcher.json'), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' }); res.end(d); });
+  // paquete MSIX para subirlo a Partner Center desde el navegador (lo trae de la release de GitHub)
+  { const m = u.match(/^\/store-pkg\/(store-[\d.]+)\/(AmongTerror-[\d.]+\.msix)$/);
+    if (m) { fetch(`https://github.com/Orlandyyyy/among-terror/releases/download/${m[1]}/${m[2]}`).then(async (r) => {
+      if (!r.ok) { res.writeHead(r.status, { 'Access-Control-Allow-Origin': '*' }); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': r.headers.get('content-length') || undefined, 'Access-Control-Allow-Origin': '*' });
+      for await (const ch of r.body) res.write(ch); res.end(); }).catch(() => { try { res.writeHead(502); res.end(); } catch {} }); return; } }
   // página oficial en "/" · el juego en el navegador en "/jugar"
   if (u === '/privacidad' || u === '/privacy') u = '/privacidad.html';
   if (u === '/' || u === '/index.html' || u === '/privacidad.html' || u.startsWith('/web/')) {
