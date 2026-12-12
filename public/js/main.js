@@ -1086,7 +1086,7 @@ function frame() {
 
   // ---------- ambiente ----------
   const room = G.mode === 'lobby' ? null : G.mode === 'menu' ? roomAt(camera.position.x, camera.position.z) : roomAt(G.me.x, G.me.z);
-  const outside = G.mode === 'lobby' ? true : !room || !!room.open;
+  const outside = G.mode === 'lobby' ? false : !room || !!room.open; // el lobby es la capilla (dentro)
   const rainy = G.mode === 'lobby' || MAP.rainOut;
   nextBolt -= dt; if (nextBolt < 0) { nextBolt = rnd(9, 20); if (rainy) { bolt = 0; if (AC) SFX.thunder(); } }
   let fl = 0; if (bolt >= 0) { bolt += dt; fl = bolt < .08 ? 1 : bolt < .16 ? .1 : bolt < .25 ? .8 : Math.max(0, 1 - (bolt - .25) * 3) * .5; if (bolt > 1) bolt = -1; }
