@@ -30,7 +30,7 @@ let S = null, rope = null;
 
 function actor(info, lantern) {
   const c = makeGuest(info.color || '#888', '', info.mask ?? 0, { tag: false, lantern, hat: info.hat || '', keepHole: !lantern });
-  c.alive = true; c.root.visible = true; return c;
+  c.alive = true; c.root.visible = true; c.root.scale.setScalar(1); return c; // la cinemática está encuadrada para el tamaño completo
 }
 function maskOf(c) { let m = null; c.rig.traverse(o => { if (o.isMesh && o.material?.map && !m) m = o; }); return m; }
 // busca un lado de la cámara que no atraviese paredes

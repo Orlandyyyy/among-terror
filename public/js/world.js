@@ -7,12 +7,12 @@ import { buildSecurity } from './world-security.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { scene, M, FLOORS, damask, panelTex, ceilTex, softDot, rep, rnd, tex, tileWall, paddedTex, tentTex, woodWallTex, brickTex, concreteTex, fenceTex } from './gfx.js';
 import { MAP, setMap, buildWalls, LOBBY, doorRooms } from './map.js';
-import { R, colliders, anchors, flames, fires, animated, wallBoxes, segs, lockPanels, scarePts, mesh, box, rbox, cyl, group, candle, light, addCol, tag } from './wcore.js';
+import { R, colliders, anchors, flames, fires, animated, wallBoxes, segs, lockPanels, scarePts, interactables, mesh, box, rbox, cyl, group, candle, light, addCol, tag } from './wcore.js';
 import { dressMansion } from './world-mansion.js';
 import { dressHospital } from './world-hospital.js';
 import { dressCirco } from './world-circo.js';
 import { buildLobby } from './world-lobby.js';
-export { colliders, anchors, flames, fires, animated, segs, lockPanels, scarePts };
+export { colliders, anchors, flames, fires, animated, segs, lockPanels, scarePts, interactables };
 // hojas de las puertas (abiertas; los sustos las cierran y las abren)
 export const doorLeaves = [];
 
@@ -284,7 +284,7 @@ export function clearMap() {
   if (!mapRoot) return;
   scene.remove(mapRoot);
   mapRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  [colliders, anchors, flames, fires, animated, scarePts].forEach(purge);
+  [colliders, anchors, flames, fires, animated, scarePts, interactables].forEach(purge);
   for (let i = chunks.length - 1; i >= 0; i--) if (!chunks[i].parent || chunks[i].parent === mapRoot) chunks.splice(i, 1);
   for (let i = farSprites.length - 1; i >= 0; i--) { let q = farSprites[i]; while (q.parent && q !== mapRoot) q = q.parent; if (q === mapRoot) farSprites.splice(i, 1); }
   wallBoxes.length = 0; segs.length = 0; lockPanels.length = 0; doorLeaves.length = 0;

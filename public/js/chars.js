@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { scene, M, clothBump, maskTex, softDot, tex } from './gfx.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as BufferUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
 const outlineMat = new THREE.MeshBasicMaterial({ color: '#000', side: THREE.BackSide });
 const ROBE = new THREE.LatheGeometry([[0, .04], [.64, .04], [.66, .1], [.6, .3], [.53, .62], [.47, .92], [.42, 1.12], [.33, 1.27], [.18, 1.34], [0, 1.36]].map(([r, y]) => new THREE.Vector2(r, y)), 40);
@@ -20,6 +21,70 @@ const HOOD = (() => {
   }
   g.computeVertexNormals(); return g;
 })();
+// ---------------- El frijol encapuchado (mismo diseño que el modelo aprobado de Blender) ----------------
+// FS pasa las medidas del modelo de Blender al rig; CHAR_S hace a los personajes más pequeños que el mundo (= mapas más grandes)
+const FS = 1.14;
+export const CHAR_S = .78;
+const FR_BODY = (() => {
+  const prof = [[.47, .30], [.50, .40], [.52, .60], [.51, .85], [.47, 1.05], [.40, 1.20], [.28, 1.30], [.12, 1.34], [0, 1.345]];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 72), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x), yb = y / FS, baja = Math.max(0, 1 - (yb - .3) / .8);
+    const k = 1 + .035 * baja * Math.sin(a * 9) + .015 * baja * Math.sin(a * 17 + 1); x *= k; z *= k * .9;
+    if (yb < .35) y += .025 * FS * Math.sin(a * 9 + .5);
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals(); return g;
+})();
+const FR_HOOD = (() => {
+  const R = .42 * FS, cy = -.01 * FS, ax = .235 * FS, ay = .225 * FS, t = .15 * FS;
+  const g = new THREE.SphereGeometry(R, 72, 44).toNonIndexed(), p = g.attributes.position, n = p.count;
+  const inside = i => p.getZ(i) > 0 && (p.getX(i) / ax) ** 2 + ((p.getY(i) - cy) / ay) ** 2 < 1;
+  const keep = [], rim = new Set();
+  for (let f = 0; f < n; f += 3) { const ins = [f, f + 1, f + 2].map(inside); if (ins.some(Boolean)) { [f, f + 1, f + 2].forEach((v, j) => { if (!ins[j]) rim.add(v); }); } else keep.push(f); }
+  // los vértices del borde se pegan a la elipse de la abertura (borde limpio)
+  const snap = new Map();
+  for (const v of rim) { const x = p.getX(v), y = p.getY(v), e = Math.sqrt((x / ax) ** 2 + ((y - cy) / ay) ** 2); if (e > 1.35) continue; const nx = x / e, ny = cy + (y - cy) / e; snap.set(v, [nx, ny, Math.sqrt(Math.max(0, R * R - nx * nx - ny * ny))]); }
+  const out = new Float32Array(keep.length * 9);
+  keep.forEach((f, k) => { for (let j = 0; j < 3; j++) { const v = f + j; let [x, y, z] = snap.get(v) || [p.getX(v), p.getY(v), p.getZ(v)];
+    // punta hacia arriba y atrás; abajo cae sobre los hombros
+    if (y > t) { const d = y - t; y += d * .7; z -= d * .5; }
+    if (y < -.18 * FS) { x *= 1.12; z *= 1.05; }
+    out.set([x, y, z], k * 9 + j * 3); } });
+  const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(out, 3)); h.computeVertexNormals();
+  // las normales del borde a veces salen raras: suavizado juntando vértices
+  return mergeVerts(h);
+})();
+function mergeVerts(g) { try { const u = g.clone(); u.deleteAttribute('normal'); const m = (BufferUtils.mergeVertices || (x => x))(u, 1e-4); m.computeVertexNormals(); return m; } catch { return g; } }
+const FR_MASK = (() => {
+  const g = new THREE.SphereGeometry(1, 48, 32, 0, Math.PI, 0, Math.PI); g.scale(.2 * FS, .24 * FS, .12 * FS);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const xb = p.getX(i) / FS, zb = p.getY(i) / FS;
+    p.setZ(i, p.getZ(i) + FS * (.025 * Math.exp(-((xb / .03) ** 2 + ((zb + .02) / .06) ** 2)) - .012 * Math.exp(-(((Math.abs(xb) - .07) / .04) ** 2 + ((zb - .03) / .03) ** 2)))); }
+  g.computeVertexNormals(); return g;
+})();
+const FR_SLEEVE = new THREE.LatheGeometry([[.145, -.32], [.14, -.3], [.12, -.22], [.115, -.12], [.11, 0], [.0, .02]].map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 28);
+const fr = {
+  void: new THREE.SphereGeometry(.36 * FS, 24, 16), glove: new THREE.SphereGeometry(.065 * FS, 14, 10), thumb: new THREE.SphereGeometry(.03 * FS, 8, 6),
+  gcuff: new THREE.TorusGeometry(.07 * FS, .018 * FS, 6, 18), leg: new THREE.CylinderGeometry(.13 * FS, .13 * FS, .32 * FS, 14), boot: new THREE.SphereGeometry(.15 * FS, 16, 10),
+  belt: new THREE.TorusGeometry(.52 * FS, .022 * FS, 6, 48), knot: new THREE.CylinderGeometry(.016 * FS, .016 * FS, .22 * FS, 6), under: new THREE.CircleGeometry(.47 * FS, 32).rotateX(Math.PI / 2),
+};
+const gloveM = new THREE.MeshStandardMaterial({ color: '#0b0909', roughness: .45 });
+const ropeM = new THREE.MeshStandardMaterial({ color: '#3a2a1c', roughness: .9 });
+// la máscara del frijol: porcelana sucia, grietas, ojos rasgados y la lágrima de sangre
+const frMaskTex = (() => { let t = null; return () => t ||= tex(512, 512, (g, w, h) => {
+  const gr = g.createRadialGradient(w * .45, h * .38, 20, w / 2, h / 2, 330); gr.addColorStop(0, '#f4ede2'); gr.addColorStop(.6, '#ddd3c4'); gr.addColorStop(1, '#9d9284'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + Math.random() * 40 | 0},${70 + Math.random() * 30 | 0},50,${Math.random() * .06})`; const r = 2 + Math.random() * 14; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, r, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(40,28,22,.7)'; g.lineWidth = 1.6; for (const [x0, y0] of [[.6, .08], [.33, .72], [.72, .6]]) { let x = x0 * w, y = y0 * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 40; y += 14 + Math.random() * 22; g.lineTo(x, y); } g.stroke(); }
+  const eye = s => { g.save(); g.translate(w * (.5 + s * .122), h * .433); g.rotate(s * .32); const e = g.createRadialGradient(0, 0, 4, 0, 0, 52); e.addColorStop(0, '#000'); e.addColorStop(.75, '#050203'); e.addColorStop(1, 'rgba(30,15,15,.0)'); g.fillStyle = e; g.beginPath(); g.ellipse(0, 0, 50, 19, 0, 0, 7); g.fill(); g.fillStyle = '#5a0a08'; g.beginPath(); g.arc(-s * 4, 2, 4.5, 0, 7); g.fill(); g.restore(); };
+  eye(-1); eye(1);
+  // lágrima de sangre debajo del ojo izquierdo (el de la izquierda de quien mira)
+  const tx = w * .379; g.lineCap = 'round';
+  for (let k = 0; k < 24; k++) { const a = k / 24, b = (k + 1) / 24; g.strokeStyle = '#3a0207'; g.lineWidth = 11 * (1 - a * .55); g.beginPath(); g.moveTo(tx + Math.sin(a * 5) * 4, h * (.46 + a * .29)); g.lineTo(tx + Math.sin(b * 5) * 4, h * (.46 + b * .29)); g.stroke(); }
+  g.fillStyle = '#3a0207'; g.beginPath(); g.ellipse(tx + Math.sin(5) * 4, h * .765, 8, 11, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,170,170,.35)'; g.beginPath(); g.ellipse(tx - 2, h * .55, 1.6, 14, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(w * .4, h * .26, 60, 20, -.3, 0, 7); g.fill();
+}); })();
 const geo = {
   hole: new THREE.SphereGeometry(1, 24, 16), mask: new THREE.SphereGeometry(1, 28, 18, 0, Math.PI, .12, Math.PI - .24),
   eye: new THREE.SphereGeometry(.028, 8, 6), arm: new THREE.CapsuleGeometry(.105, .3, 5, 10), hand: new THREE.SphereGeometry(.075, 12, 8),
@@ -125,43 +190,50 @@ function compactChar(c, cloth, keep) {
 }
 export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = true, parent = scene, hat = '', keepHole = false } = {}) {
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
-  const cloth = new THREE.MeshPhysicalMaterial({ color, roughness: .78, sheen: .55, sheenRoughness: .5, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#fff'), .3), bumpMap: clothBump, bumpScale: 1.2 });
-  const dark = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).multiplyScalar(.42), roughness: .8, sheen: .4, sheenColor: new THREE.Color(color), bumpMap: clothBump, bumpScale: 1 });
+  const cloth = new THREE.MeshPhysicalMaterial({ color, roughness: .82, sheen: .25, sheenRoughness: .5, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#fff'), .3), bumpMap: clothBump, bumpScale: 1.1 });
+  const dark = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).multiplyScalar(.35), roughness: .85, bumpMap: clothBump, bumpScale: 1 });
   const mats = [cloth, dark];
-  m(ROBE, cloth, 0, 0, 0, rig);
-  const ol = new THREE.Mesh(ROBE, outlineMat); ol.scale.set(1.04, 1.02, 1.04); ol.position.y = -.015; rig.add(ol);
-  const hem = new THREE.Mesh(geo.hem, M.gold); hem.rotation.x = Math.PI / 2; hem.position.y = .1; rig.add(hem);
-  const cape = m(CAPE, dark, 0, 0, 0, rig); cape.material.side = THREE.DoubleSide;
-  const ct = new THREE.Mesh(geo.capeTrim, M.gold); ct.rotation.x = Math.PI / 2; ct.position.y = .99; rig.add(ct);
-  m(geo.clasp, claspM, 0, 1.3, .3, rig).scale.set(1, 1.3, .6);
-  m(HOOD, cloth, 0, 1.6, -.03, rig);
-  const hol = new THREE.Mesh(HOOD, outlineMat); hol.position.set(0, 1.6, -.03); hol.scale.setScalar(1.05); rig.add(hol);
-  const holeMesh = m(geo.hole, holeM, 0, 1.55, .16, rig); holeMesh.scale.set(.33, .37, .2);
-  const mt = maskTex(maskStyle, color);
-  const maskM = new THREE.MeshPhysicalMaterial({ map: mt, emissiveMap: mt, emissive: '#ffffff', emissiveIntensity: .22, roughness: .22, clearcoat: 1, clearcoatRoughness: .1 }); mats.push(maskM);
-  m(geo.mask, maskM, 0, 1.53, .24, rig).scale.set(.26, .31, .17);
-  if (maskStyle === 5) { const beak = m(new THREE.ConeGeometry(.07, .42, 12), new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: .5 }), 0, 1.44, .52, rig); beak.rotation.x = Math.PI / 2 + .35; }
+  // cuerpo de frijol con pliegues
+  m(FR_BODY, cloth, 0, 0, 0, rig);
+  const ol = new THREE.Mesh(FR_BODY, outlineMat); ol.scale.set(1.035, 1.012, 1.035); ol.position.y = -.01; rig.add(ol);
+  m(fr.under, holeM, 0, .36 * FS, 0, rig);
+  // cinturón de cuerda con el nudo colgando
+  const belt = m(fr.belt, ropeM, 0, .72 * FS, 0, rig); belt.rotation.x = Math.PI / 2; belt.scale.set(1, .9, 1);
+  for (const [dx, dy, rz] of [[.06, .6, .15], [.11, .52, .3]]) { const k = m(fr.knot, ropeM, dx * FS, dy * FS, .47 * FS, rig); k.rotation.set(-.1, 0, rz); }
+  // capucha con la abertura ovalada y el vacío negro dentro
+  const HY = 1.36 * FS;
+  m(FR_HOOD, cloth, 0, HY, 0, rig);
+  const hol = new THREE.Mesh(FR_HOOD, outlineMat); hol.position.set(0, HY, 0); hol.scale.setScalar(1.04); rig.add(hol);
+  const holeMesh = m(fr.void, holeM, 0, HY, -.04 * FS, rig);
+  // máscara de porcelana
+  const mt = maskStyle === 0 ? frMaskTex() : maskTex(maskStyle, color);
+  const maskM = new THREE.MeshPhysicalMaterial({ map: mt, emissiveMap: mt, emissive: '#ffffff', emissiveIntensity: .04, roughness: .35, clearcoat: .5, clearcoatRoughness: .2, color: '#cfc8bd' }); mats.push(maskM);
+  m(FR_MASK, maskM, 0, 1.34 * FS, .26 * FS, rig);
+  if (maskStyle === 5) { const beak = m(new THREE.ConeGeometry(.07, .42, 12), new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: .5 }), 0, 1.47, .6, rig); beak.rotation.x = Math.PI / 2 + .35; }
   const eyeMat = new THREE.MeshBasicMaterial({ color: '#ff1a2a' });
-  const eyes = [-1, 1].map(s => { const e = m(geo.eye, eyeMat, s * .077, 1.565, .397, rig); e.scale.set(1.3, .7, .5); e.visible = false; return e; });
+  const eyes = [-1, 1].map(s => { const e = m(geo.eye, eyeMat, s * .085, 1.585, .425, rig); e.scale.set(1, .7, .5); e.visible = false; return e; });
+  // mangas cortas con guantes de manopla
   const arms = [-1, 1].map(s => {
-    const p = new THREE.Group(); p.position.set(s * .46, 1.18, .04); rig.add(p);
-    m(geo.arm, cloth, s * .04, -.22, 0, p).rotation.z = s * .12;
-    m(geo.hand, skin, s * .06, -.5, 0, p);
-    const cuff = new THREE.Mesh(geo.cuff, M.gold); cuff.rotation.x = Math.PI / 2; cuff.position.set(s * .055, -.42, 0); p.add(cuff);
-    p.rotation.z = s * .08; return p;
+    const p = new THREE.Group(); p.position.set(s * .44 * FS, 1.02 * FS, .02 * FS); rig.add(p);
+    const sl = m(FR_SLEEVE, cloth, 0, 0, 0, p); sl.material.side = THREE.DoubleSide;
+    const gl = m(fr.glove, gloveM, 0, -.36 * FS, 0, p); gl.scale.set(1.05, 1.3, .8);
+    m(fr.thumb, gloveM, -s * .055 * FS, -.33 * FS, .035 * FS, p).scale.set(.9, 1.6, .9);
+    const cf = m(fr.gcuff, gloveM, 0, -.29 * FS, 0, p); cf.rotation.x = Math.PI / 2;
+    p.rotation.z = s * .26; return p;
   });
-  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .2, .22, 0); rig.add(p); m(geo.boot, bootM, 0, -.12, .14, p).scale.z = 1.35; return p; });
-  let lamp = null; if (lantern) { lamp = lanternMesh(arms[1]); lamp.position.set(.07, -.66, .05); }
-  const knife = knifeMesh(arms[0]); knife.position.set(-.06, -.55, .06); knife.rotation.x = Math.PI / 2; knife.visible = false;
+  // piernas cortas con botas
+  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .2 * FS, .4 * FS, 0); rig.add(p); m(fr.leg, dark, 0, -.2 * FS, 0, p); m(fr.boot, bootM, 0, -.32 * FS, .04 * FS, p).scale.set(1, .6, 1.35); return p; });
+  let lamp = null; if (lantern) { lamp = lanternMesh(arms[1]); lamp.position.set(0, -.56, .04); }
+  const knife = knifeMesh(arms[0]); knife.position.set(0, -.45, .06); knife.rotation.x = Math.PI / 2; knife.visible = false;
   const blob = new THREE.Mesh(geo.blob, blobM); blob.position.y = .015; root.add(blob);
-  let label = null; if (tag) { label = nameTag(name); label.position.y = 2.55; root.add(label); }
-  const speak = new THREE.Sprite(new THREE.SpriteMaterial({ map: speakTex, color: '#7dffa8', depthTest: false, transparent: true, fog: false })); speak.scale.setScalar(.32); speak.position.set(0, 2.9, 0); speak.visible = false; speak.renderOrder = 51; root.add(speak);
-  root.traverse(o => { if (o.material && !mats.includes(o.material) && o.material !== outlineMat) { } });
-  const hatG = addHat(rig, hat, color);
-  // solo las piezas grandes dan sombra (las pequeñas no se notan y cuestan 6 dibujos más cada una)
-  rig.traverse(o => { if (o.isMesh) o.castShadow = o.geometry === ROBE || o.geometry === HOOD || o.geometry === CAPE; });
+  let label = null; if (tag) { label = nameTag(name); label.position.y = 2.5; root.add(label); }
+  const speak = new THREE.Sprite(new THREE.SpriteMaterial({ map: speakTex, color: '#7dffa8', depthTest: false, transparent: true, fog: false })); speak.scale.setScalar(.32); speak.position.set(0, 2.85, 0); speak.visible = false; speak.renderOrder = 51; root.add(speak);
+  const hatG = addHat(rig, hat, color); if (hatG) hatG.position.set(0, 2.12, -.14);
+  rig.traverse(o => { if (o.isMesh) o.castShadow = o.geometry === FR_BODY || o.geometry === FR_HOOD; });
   const ch = { rig, arms, legs, lamp, mats };
   compactChar(ch, cloth, new Set([...eyes, knife, ...knife.children, ...(keepHole ? [holeMesh] : [])])); if (keepHole) ch.hole = holeMesh;
+  // en el mundo los personajes son más pequeños: así los mapas se sienten más grandes
+  if (parent === scene) { root.scale.setScalar(CHAR_S); if (label) label.scale.multiplyScalar(1 / CHAR_S * .85); speak.scale.multiplyScalar(1 / CHAR_S * .85); }
   parent.add(root);
   return { hole: ch.hole, root, rig, arms, hatG, legs, eyes, knife, lamp, label, speak, blob, mats, color, name, phase: Math.random() * 6, x: 0, z: 0, ry: 0, alive: true, deadT: 0, speed: 0, mv: 0 };
 }
@@ -200,7 +272,7 @@ export function makeViewmodel(camera, color) {
   const mk = (side) => {
     const arm = new THREE.Group(); g.add(arm);
     const a = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .3, 6, 12), sleeve); a.rotation.x = Math.PI / 2 - .5; a.position.set(0, -.06, .12); arm.add(a);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10), skin); hand.position.set(0, .02, -.06); hand.scale.set(1, .9, 1.2); arm.add(hand);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10), gloveM); hand.position.set(0, .02, -.06); hand.scale.set(1, .9, 1.2); arm.add(hand);
     arm.position.set(side * .25, -.29, -.5); arm.traverse(o => { o.castShadow = false; if (o.material) o.material.fog = false; });
     return arm;
   };
