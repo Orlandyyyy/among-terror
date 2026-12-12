@@ -52,3 +52,30 @@ fetch('/stats.json').then(r => r.json()).then(s => { live = s; document.querySel
 // enlace de descarga real (por si cambia)
 fetch('/launcher.json').then(r => r.json()).then(j => { if (j?.launcher?.url) document.getElementById('dlBtn').href = j.launcher.url; }).catch(() => { });
 apply();
+// "Orlandy.dev presenta" una vez por visita
+(() => { const p = document.getElementById('pres'); if (sessionStorage.getItem('at-pres') || location.hash) { p.remove(); return; }
+  sessionStorage.setItem('at-pres', '1'); document.body.classList.add('lock');
+  const out = () => { p.classList.add('out'); document.body.classList.remove('lock'); setTimeout(() => p.remove(), 1000); };
+  p.onclick = out; setTimeout(out, 2700); })();
+// fotos del hero que van cambiando, con un parpadeo de luz entre una y otra
+(() => { const sl = [...document.querySelectorAll('.sl')], dots = [...document.querySelectorAll('.sl-dots i')], hero = document.querySelector('.hero'); let i = 0;
+  setInterval(() => { hero.classList.add('flash'); setTimeout(() => { sl[i].classList.remove('on'); dots[i].classList.remove('on'); i = (i + 1) % sl.length; sl[i].classList.add('on'); dots[i].classList.add('on'); }, 120); setTimeout(() => hero.classList.remove('flash'), 260); }, 6500); })();
+// niebla y polvo sobre el hero
+(() => { const cv = document.getElementById('fog'), g = cv.getContext('2d'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const nubes = Array.from({ length: 16 }, () => ({ x: Math.random(), y: .45 + Math.random() * .6, r: .16 + Math.random() * .24, v: (Math.random() - .5) * .00010, a: .05 + Math.random() * .06 }));
+  const polvo = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: .00003 + Math.random() * .0001, s: .6 + Math.random() * 1.6 }));
+  let ant = performance.now(), vis = true; new IntersectionObserver(e => vis = e[0].isIntersecting).observe(cv);
+  const f = t => { requestAnimationFrame(f); if (!vis) return; const dt = Math.min(50, t - ant); ant = t; const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.clearRect(0, 0, w, h);
+    for (const n of nubes) { n.x += n.v * dt; if (n.x < -.3) n.x = 1.3; if (n.x > 1.3) n.x = -.3; const R = n.r * w, gr = g.createRadialGradient(n.x * w, n.y * h, 0, n.x * w, n.y * h, R); gr.addColorStop(0, `rgba(150,130,135,${n.a})`); gr.addColorStop(1, 'rgba(150,130,135,0)'); g.fillStyle = gr; g.fillRect(n.x * w - R, n.y * h - R, R * 2, R * 2); }
+    g.fillStyle = 'rgb(255,200,180)';
+    for (const p of polvo) { p.y -= p.v * dt; p.x += Math.sin(t / 1800 + p.y * 9) * .00007 * dt; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); } g.globalAlpha = .15 + .35 * Math.sin(t / 700 + p.x * 20) ** 2; g.fillRect(p.x * w, p.y * h, p.s, p.s); }
+    g.globalAlpha = 1; };
+  requestAnimationFrame(f); })();
+// cifras que cuentan solas
+(() => { const st = document.querySelector('.stats'); const o = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; o.disconnect();
+  st.querySelectorAll('b[data-n]').forEach(b => { const n = +b.dataset.n, t0 = performance.now(); const k = t => { const p = Math.min(1, (t - t0) / 1300); b.textContent = Math.round(n * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(k); }; requestAnimationFrame(k); }); }, { threshold: .5 }); o.observe(st); })();
+// línea que une los pasos
+(() => { const s = document.querySelector('.steps'); const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { s.classList.add('in'); o.disconnect(); } }, { threshold: .3 }); o.observe(s); })();
+// ver capturas en grande
+(() => { const lb = document.getElementById('lb'), im = lb.querySelector('img'); document.querySelectorAll('.gal img').forEach(g => g.onclick = () => { im.src = g.src; lb.classList.add('on'); }); lb.onclick = () => lb.classList.remove('on'); addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); }); })();

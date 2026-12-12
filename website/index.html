@@ -4,24 +4,32 @@
 <meta name="claude:search" content="Página oficial del juego de terror online Among Terror para PC. Muestra los tres mapas, los seis roles, cómo se juega, capturas, requisitos y el botón para descargar Among Launcher. Estilo oscuro rojo y negro, parecido a la página de un videojuego como Fortnite.">
 <meta name="description" content="Among Terror: juego de terror online en primera persona para PC. De 3 a 20 jugadores, 3 mapas, 6 roles y un asesino entre ustedes. Descarga gratis Among Launcher.">
 <meta property="og:title" content="Among Terror"><meta property="og:description" content="Nadie sale vivo de aquí. Juego de terror online para PC, gratis."><meta property="og:image" content="web/img/salon.jpg">
-<link rel="icon" href="web/img/icon.png"><link rel="stylesheet" href="web/site.css">
+<link rel="icon" href="web/img/icon.png"><link rel="stylesheet" href="web/site.css?v=2">
 </head><body>
+<div id="pres" aria-hidden="true"><div class="pres-in"><b>ORLANDY<i>.</i>DEV</b><span>PRESENTA</span></div></div>
 <header id="top"><a class="lg" href="#"><img src="web/img/icon.png" alt="">AMONG <i>TERROR</i></a>
   <nav><a href="#mapas" data-i="nav.maps">Mapas</a><a href="#roles" data-i="nav.roles">Roles</a><a href="#como" data-i="nav.how">Cómo se juega</a><a href="#preguntas" data-i="nav.faq">Preguntas</a></nav>
   <div class="sp"></div>
   <select id="lang" aria-label="Idioma"><option value="es">🌐 Español</option><option value="en">🌐 English</option><option value="pt">🌐 Português</option><option value="de">🌐 Deutsch</option></select>
   <a class="hd dl" href="#descargar" data-i="nav.dl">DESCARGAR</a></header>
 
-<section class="hero"><div class="hin">
-  <div class="k" data-i="hero.k">TERROR ONLINE · PRIMERA PERSONA</div>
-  <h1>AMONG<i>TERROR</i></h1>
-  <p class="slogan" data-i="hero.s">NADIE SALE VIVO DE AQUÍ</p>
-  <a class="cta dl" href="#descargar"><span class="ar">⬇</span><span><span data-i="hero.btn">DESCARGAR GRATIS</span><small data-i="hero.small">Among Launcher para Windows</small></span></a>
-  <div class="live"><span class="dot"></span><span id="liveTxt" data-i="hero.live">Servidores en línea</span></div>
-</div><div class="scroll">⌄</div></section>
+<section class="hero">
+  <div class="slides" aria-hidden="true"><div class="sl on" style="background-image:url(web/img/f_mansion.webp)"></div><div class="sl" style="background-image:url(web/img/f_hospital.webp)"></div><div class="sl" style="background-image:url(web/img/f_circo.webp)"></div></div>
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div class="vig" aria-hidden="true"></div>
+  <div class="hin">
+    <div class="k" data-i="hero.k">TERROR ONLINE · PRIMERA PERSONA</div>
+    <h1>AMONG<i data-g="TERROR">TERROR</i></h1>
+    <p class="slogan" data-i="hero.s">NADIE SALE VIVO DE AQUÍ</p>
+    <div class="ctas"><a class="cta dl" href="#descargar"><span class="ar">⬇</span><span><span data-i="hero.btn">DESCARGAR GRATIS</span><small data-i="hero.small">Among Launcher para Windows</small></span></a></div>
+    <div class="live"><span class="dot"></span><span id="liveTxt" data-i="hero.live">Servidores en línea</span></div>
+  </div>
+  <img class="killers" src="web/img/asesinos.webp" alt="" aria-hidden="true">
+  <div class="sl-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+  <a class="scroll" href="#como" aria-label="Bajar"><span></span></a>
+</section>
 
-<div class="stats"><div><b>3</b><span data-i="st.maps">MAPAS</span></div><div><b>6</b><span data-i="st.roles">ROLES</span></div><div><b>3–20</b><span data-i="st.players">JUGADORES</span></div><div><b>4</b><span data-i="st.langs">IDIOMAS</span></div><div><b>4K</b><span data-i="st.tex">TEXTURAS</span></div></div>
-
+<div class="stats"><div><b data-n="3">3</b><span data-i="st.maps">MAPAS</span></div><div><b data-n="6">6</b><span data-i="st.roles">ROLES</span></div><div><b>3–20</b><span data-i="st.players">JUGADORES</span></div><div><b data-n="4">4</b><span data-i="st.langs">IDIOMAS</span></div><div><b>4K</b><span data-i="st.tex">TEXTURAS</span></div></div>
 <section id="como" class="how">
   <div class="h"><div class="k" data-i="how.k">ASÍ SE JUEGA</div><h2 data-i="how.h">Confía en nadie</h2></div>
   <div class="steps">
@@ -34,14 +42,14 @@
 <section id="mapas">
   <div class="h"><div class="k" data-i="maps.k">ELIGE TU PESADILLA</div><h2 data-i="maps.h">Tres mapas, tres infiernos</h2></div>
   <div class="maps">
-    <div class="map" style="background-image:url(web/img/vest.jpg)"><div><b data-i="maps.1t">La Mansión</b><p data-i="maps.1p">Salón de baile, biblioteca, capilla y un sótano que nadie quiere visitar. Fuera no para de llover.</p></div></div>
-    <div class="map" style="background-image:url(web/img/quiro.jpg)"><div><b data-i="maps.2t">Hospital Psiquiátrico</b><p data-i="maps.2p">Luces que parpadean, camillas que se mueven solas, el quirófano y la morgue.</p></div></div>
-    <div class="map" style="background-image:url(web/img/carpa.jpg)"><div><b data-i="maps.3t">Circo Abandonado</b><p data-i="maps.3p">La gran carpa, la casa de los espejos y una noria que vuelve a girar sola.</p></div></div>
+    <div class="map" style="--img:url(/web/img/f_mansion.webp)"><span class="mn">01</span><div><b data-i="maps.1t">La Mansión</b><p data-i="maps.1p">Salón de baile, biblioteca, capilla y un sótano que nadie quiere visitar. Fuera no para de llover.</p></div></div>
+    <div class="map" style="--img:url(/web/img/f_hospital.webp)"><span class="mn">02</span><div><b data-i="maps.2t">Hospital Psiquiátrico</b><p data-i="maps.2p">Luces que parpadean, camillas que se mueven solas, el quirófano y la morgue.</p></div></div>
+    <div class="map" style="--img:url(/web/img/f_circo.webp)"><span class="mn">03</span><div><b data-i="maps.3t">Circo Abandonado</b><p data-i="maps.3p">La gran carpa, la casa de los espejos y una noria que vuelve a girar sola.</p></div></div>
   </div>
 </section>
 
 <section id="roles" class="roles"><div class="rg">
-  <div class="rimg"></div>
+  <div class="rimg"><img src="web/img/asesinos.webp" alt="" loading="lazy"><span class="rimg-t">?</span></div>
   <div><div class="k" data-i="roles.k">¿EN QUIÉN CONFÍAS?</div><h2 data-i="roles.h">Seis roles. Uno es el asesino.</h2>
     <div class="rl">
       <div class="r"><b><i style="background:#ff2338"></i><span data-i="r.imp">ASESINO</span></b><p data-i="r.impP">Mata sin que lo vean, se disfraza de otro jugador, apaga faroles y esconde los cuerpos en armarios. Con varios asesinos tienen un chat secreto.</p></div>
@@ -67,7 +75,8 @@
 </section>
 
 <section class="galw"><div class="h"><div class="k" data-i="gal.k">CAPTURAS</div><h2 data-i="gal.h">Así se ve por dentro</h2></div>
-  <div class="gal"><img src="web/img/salon.jpg" alt="" loading="lazy"><img src="web/img/morgue.jpg" alt="" loading="lazy"><img src="web/img/camaras.jpg" alt="" loading="lazy"><img src="web/img/dorm.jpg" alt="" loading="lazy"><img src="web/img/carpa.jpg" alt="" loading="lazy"><img src="web/img/quiro.jpg" alt="" loading="lazy"></div></section>
+  <div class="gal"><img src="web/img/f_intro.webp" alt="Orlandy.dev presenta" loading="lazy"><img src="web/img/f_menu.webp" alt="Menú del juego" loading="lazy"><img src="web/img/f_mansion.webp" alt="La Mansión" loading="lazy"><img src="web/img/f_hospital.webp" alt="El Hospital" loading="lazy"><img src="web/img/f_circo.webp" alt="El Circo" loading="lazy"></div></section>
+<div id="lb" class="lb" aria-hidden="true"><img alt=""></div>
 
 <div class="dlb" id="descargar">
   <div><div class="k" data-i="dl.k">GRATIS</div><h2 data-i="dl.h">Descarga Among Launcher</h2>
@@ -92,6 +101,6 @@
   <details><summary data-i="q5">¿Necesito micrófono?</summary><p data-i="a5">No es obligatorio: puedes usar el chat de texto en las reuniones, pero con voz es mucho mejor.</p></details>
 </section>
 
-<footer><span>© 2026 <b>Among Terror</b> · <span data-i="foot">Desarrollado por</span> <b>Orlandy.dev</b></span><div class="sp"></div><a href="/privacidad" data-i="foot.priv">Privacidad</a>&nbsp;&nbsp;<a href="#top">↑</a></footer>
-<script src="web/site.js"></script>
+<footer><img class="flg" src="web/img/icon.png" alt=""><span>© 2026 <b>Among Terror</b> · <span data-i="foot">Desarrollado por</span> <b>Orlandy.dev</b></span><div class="sp"></div><a href="/privacidad" data-i="foot.priv">Privacidad</a>&nbsp;&nbsp;<a href="#top">↑</a></footer>
+<script src="web/site.js?v=2"></script>
 </body></html>
