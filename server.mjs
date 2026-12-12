@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
   { const m = u.match(/^\/store-pkg\/(store-[\d.]+)\/(AmongTerror-[\d.]+\.msix)$/);
     if (m) { fetch(`https://github.com/Orlandyyyy/among-terror/releases/download/${m[1]}/${m[2]}`).then(async (r) => {
       if (!r.ok) { res.writeHead(r.status, { 'Access-Control-Allow-Origin': '*' }); return res.end(); }
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': r.headers.get('content-length') || undefined, 'Access-Control-Allow-Origin': '*' });
+      const h = { 'Content-Type': 'application/octet-stream', 'Access-Control-Allow-Origin': '*' }; if (r.headers.get('content-length')) h['Content-Length'] = r.headers.get('content-length'); res.writeHead(200, h);
       for await (const ch of r.body) res.write(ch); res.end(); }).catch(() => { try { res.writeHead(502); res.end(); } catch {} }); return; } }
   // página oficial en "/" · el juego en el navegador en "/jugar"
   if (u === '/privacidad' || u === '/privacy') u = '/privacidad.html';
