@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 import { GameRoom, COLORS, sanitizeCos } from './public/js/logic.js';
 import { MAPS } from './public/js/map.js';
+import { soporte } from './support.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(DIR, 'public');
@@ -26,6 +27,9 @@ let MANIFEST = manifest();
 const server = http.createServer((req, res) => {
   let u; try { u = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
   if (u === '/health') { res.writeHead(200); return res.end('ok'); }
+  // soporte: inicio de sesión, chat con IA y reportes
+  if (u.startsWith('/api/') || u.startsWith('/auth/')) { soporte(req, res, u).then((h) => { if (h === false && !res.headersSent) { res.writeHead(404); res.end(); } }); return; }
+  if (u === '/soporte' || u === '/soporte/') u = '/soporte.html';
   // información para Among Launcher (versión del juego, descarga y noticias)
   if (u === '/launcher.json') return fs.readFile(path.join(DIR, 'launcher.json'), (e, d) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' }); res.end(d); });
   // paquete MSIX para subirlo a Partner Center desde el navegador (lo trae de la release de GitHub)
@@ -36,7 +40,7 @@ const server = http.createServer((req, res) => {
       for await (const ch of r.body) res.write(ch); res.end(); }).catch(() => { try { res.writeHead(502); res.end(); } catch {} }); return; } }
   // página oficial en "/" · el juego en el navegador en "/jugar"
   if (u === '/privacidad' || u === '/privacy') u = '/privacidad.html';
-  if (u === '/' || u === '/index.html' || u === '/privacidad.html' || u.startsWith('/web/')) {
+  if (u === '/' || u === '/index.html' || u === '/privacidad.html' || u === '/soporte.html' || u.startsWith('/web/')) {
     const f = path.normalize(path.join(WEB, u === '/' || u === '/index.html' ? 'index.html' : u));
     if (!f.startsWith(WEB)) { res.writeHead(403); return res.end(); }
     return fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end('No encontrado'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/web/') && !/\.(css|js|html)$/.test(f) ? 'public, max-age=86400' : 'no-cache', ...(u.startsWith('/web/store/') ? { 'Access-Control-Allow-Origin': '*' } : {}) }); res.end(d); });

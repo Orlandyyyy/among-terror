@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soporte — Among Terror</title>
+<meta name="description" content="Centro de soporte de Among Terror: pregúntale a la IA lo que sea del juego o envía un reporte de error o de un jugador.">
+<link rel="icon" href="/web/img/icon.png"><link rel="stylesheet" href="/web/site.css?v=3"><link rel="stylesheet" href="/web/soporte.css?v=1">
+</head><body>
+<header id="top"><a class="lg" href="/"><img src="/web/img/icon.png" alt="">AMONG <i>TERROR</i></a>
+  <nav><a href="/">Inicio</a><a href="/#mapas">El juego</a><a href="/#preguntas">Preguntas</a><a class="on" href="/soporte">Soporte</a></nav>
+  <div class="sp"></div>
+  <div id="sesion"></div>
+  <a class="hd" href="https://apps.microsoft.com/detail/9NQLN472J84C" target="_blank" rel="noopener">DESCARGAR JUEGO</a></header>
+
+<div class="sh"><div class="k">CENTRO DE SOPORTE</div><h1>¿EN QUÉ TE <i>AYUDAMOS?</i></h1>
+<p>Pregúntale lo que sea a nuestra IA: sabe todo del juego y te responde al momento. Si encontraste un error o quieres reportar a alguien, envíanos un reporte y lo revisamos en persona.</p>
+<div class="estado"><span><i id="eSrv"></i><b id="eSrvT" style="font-weight:400">Servidores en línea</b></span><span><i></i>Microsoft Store</span><span><i></i>Chat de voz</span></div></div>
+
+<div class="op">
+  <div class="o on" data-ir="chat"><small id="iaEst">EN LÍNEA</small><div class="ic">🤖</div><b>Chat con la IA</b><p>Dudas del juego, instalación, roles, mapas, controles… respuesta al instante.</p></div>
+  <div class="o" data-ir="error"><div class="ic">🐞</div><b>Reportar un error</b><p>Algo no funciona, se cerró el juego o se trabó. Cuéntanos qué pasó.</p></div>
+  <div class="o" data-ir="jugador"><div class="ic">🚩</div><b>Reportar a un jugador</b><p>Trampas, insultos o comportamiento tóxico en una partida.</p></div>
+  <div class="o" data-ir="faq"><div class="ic">❓</div><b>Preguntas frecuentes</b><p>Las respuestas rápidas a lo que más nos preguntan.</p></div>
+</div>
+
+<div class="zona">
+  <div class="caja" id="chat"><div class="caja-cab"><div class="av">☠</div><div><b>Asistente de Among Terror</b><small id="iaSub">● En línea · responde al instante</small></div></div>
+    <div class="msgs" id="msgs"><div class="m ia">¡Hola! Soy el asistente de Among Terror 👋 Pregúntame lo que quieras del juego: cómo se instala, los roles, los mapas, cómo invitar a tus amigos…</div></div>
+    <div class="sug" id="sug"><span>¿Cómo invito a mis amigos?</span><span>¿Mi PC lo aguanta?</span><span>¿Qué hace el sheriff?</span><span>No se escucha el chat de voz</span></div>
+    <form class="escribe" id="fChat"><input id="iChat" maxlength="600" placeholder="Escribe tu pregunta…" autocomplete="off"><button>ENVIAR</button></form></div>
+
+  <div class="caja" id="reporte"><div class="caja-cab"><div class="av" style="background:radial-gradient(circle at 30% 30%,#ffb347,#7a3a00)">🐞</div><div><b>Enviar un reporte</b><small style="color:#8e7d78">Lo revisa el equipo en persona</small></div></div>
+    <div id="repLogin" class="bloqueo hid"><div style="font-size:34px">🔒</div><b>Inicia sesión para enviar un reporte</b><p>Así sabemos quién lo envía y te podemos responder. Aquí mismo verás nuestra respuesta.</p><div class="entrar" id="entrar2"></div></div>
+    <div id="repZona" class="hid">
+    <form class="rep" id="fRep">
+      <div class="tipos"><label class="on"><input type="radio" name="tipo" value="error" checked><i>🐞</i>Error del juego</label><label><input type="radio" name="tipo" value="jugador"><i>🚩</i>Jugador</label><label><input type="radio" name="tipo" value="otro"><i>💬</i>Otro</label></div>
+      <label><span>TU NOMBRE EN EL JUEGO</span><input name="nombreJuego" maxlength="24" placeholder="Ej.: Gael"></label>
+      <label id="lRep" class="hid"><span>JUGADOR QUE REPORTAS</span><input name="jugadorReportado" maxlength="24" placeholder="Nombre del jugador"></label>
+      <label><span>MAPA (OPCIONAL)</span><select name="mapa"><option value="">—</option><option>Mansión</option><option>Hospital</option><option>Circo</option><option>Menú / sala</option></select></label>
+      <label><span>¿QUÉ PASÓ?</span><textarea name="texto" maxlength="2000" required placeholder="Cuéntanos con detalle qué pasó y qué estabas haciendo."></textarea></label>
+      <label class="adj" id="adj">📎 <span style="margin:0;letter-spacing:0;font-weight:400;font-size:13px;color:inherit">Adjuntar captura (opcional)</span><input type="file" id="fCap" accept="image/*" hidden></label>
+      <div id="repAviso" class="aviso hid"></div>
+      <button class="env" id="bEnv">ENVIAR REPORTE</button>
+    </form>
+    <div class="mis"><b>MIS REPORTES</b><div id="mis"><div class="mi" style="cursor:default;color:#8e7d78">Todavía no has enviado reportes.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="faqs" id="faq"><div class="sec-t" style="padding:0;margin:40px 0 14px">PREGUNTAS FRECUENTES</div>
+  <details><summary>¿Es gratis?</summary><p>Sí. Among Terror es gratis en la Microsoft Store.</p></details>
+  <details><summary>¿Cómo lo instalo?</summary><p>Pulsa DESCARGAR JUEGO, en la Microsoft Store dale a Obtener / Instalar y ábrelo desde el menú Inicio. Las actualizaciones llegan solas.</p></details>
+  <details><summary>¿Cómo invito a mis amigos?</summary><p>Crea una sala privada y pásales el código de 5 letras. Ellos entran en JUGAR ONLINE › Unirse con código.</p></details>
+  <details><summary>¿Mi PC lo aguanta?</summary><p>Si tu PC es sencilla, baja la calidad a Baja o Media en Ajustes › Gráficos. Mínimo: Windows 10, 4 GB de RAM y gráfica integrada.</p></details>
+  <details><summary>No se escucha el chat de voz</summary><p>Revisa que Windows deje usar el micrófono a Among Terror (Configuración › Privacidad › Micrófono), elige tu micrófono en Ajustes › Audio y que el dueño de la sala tenga el chat de voz activado.</p></details>
+  <details><summary>¿Se guarda mi progreso?</summary><p>Sí, en tu PC: no se pierde al cerrar ni al actualizar. Se pierde si desinstalas el juego o cambias de PC.</p></details>
+</div>
+
+<div id="panel" class="hid"><div class="sec-t">— SOLO LO VES TÚ, COMO DUEÑO —</div>
+<div class="pan" id="reportes">
+  <div class="pan-cab"><h2><small>PANEL DEL DUEÑO</small>Reportes</h2><div class="filt" id="filt"><span class="on" data-f="">Todos</span><span data-f="abierto">Abiertos</span><span data-f="proceso">En proceso</span><span data-f="resuelto">Resueltos</span></div></div>
+  <div class="cifr"><div><b id="cAb">0</b><span>ABIERTOS</span></div><div><b id="cPr">0</b><span>EN PROCESO</span></div><div><b id="cRe">0</b><span>RESUELTOS</span></div><div><b id="cHoy" style="color:#ff4d5e">0</b><span>NUEVOS HOY</span></div></div>
+  <div class="pg"><div class="lista" id="lista"></div><div class="det" id="det"><div class="vacio">Elige un reporte para verlo.</div></div></div>
+</div></div>
+
+<div id="lb" class="lb" aria-hidden="true"><img alt=""></div>
+<footer><img class="flg" src="/web/img/icon.png" alt=""><span>© 2026 <b>Among Terror</b> · Desarrollado por <b>Orlandy.dev</b></span><div class="sp"></div><a href="/privacidad">Privacidad</a>&nbsp;&nbsp;<a href="#top">↑</a></footer>
+<script src="/web/soporte.js?v=1"></script>
+</body></html>

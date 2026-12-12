@@ -193,3 +193,6 @@ footer b{color:#e8dcd6}footer .sp{flex:1}footer a:hover{color:#fff}
   .sl-dots{bottom:82px}
 }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.reveal,.hero *,#pres *{opacity:1!important;transform:none!important}}
+.burb{position:fixed;right:24px;bottom:24px;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:99px;background:linear-gradient(180deg,#e0263c,#9c0e1c);box-shadow:0 14px 40px #c4182c77;font-weight:800;font-size:14px;color:#fff;transition:transform .25s;animation:up .8s 2.5s both}
+.burb:hover{transform:translateY(-3px)}.burb i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#00000033;font-style:normal;font-size:17px}
+@media (max-width:900px){.burb span{display:none}.burb{padding:10px}}
