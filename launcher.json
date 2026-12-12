@@ -1,11 +1,11 @@
 {
   "site": "https://among-terror.onrender.com",
   "game": {
-    "version": "0.1.1",
-    "tagline": "OPTIMIZADA",
-    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.1/AmongTerror-0.1.1-win64.zip",
-    "size": 338847475,
-    "sha256": "33df061ba99f30ef909f3e08b392073d650592b5cb6990447a0aebfca70e3009",
+    "version": "0.1.2",
+    "tagline": "MÁS TERROR",
+    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.2/AmongTerror-0.1.2-win64.zip",
+    "size": 338313991,
+    "sha256": "f04092f03c0491f73a87b3ebea554fcb807e2e1c8128021f52bed97f8e7841e5",
     "exe": "Among Terror.exe"
   },
   "launcher": {
@@ -13,6 +13,14 @@
     "url": "https://github.com/Orlandyyyy/among-terror/releases/latest/download/AmongLauncherSetup.zip"
   },
   "news": [
+    {
+      "tag": "TERROR",
+      "title": "Muertes de cine",
+      "short": "Cuando te matan, lo ves todo. Y la máscara no es lo peor que esconde.",
+      "text": "Ahora cada asesinato es una cinemática: la cámara se aleja y ves al asesino llegar y hacer lo suyo, con cada estilo de muerte. Y lo que hay debajo de la máscara… mejor descúbrelo tú. Además, los mapas tienen sustos nuevos que no vas a ver venir.",
+      "img": "dorm.jpg",
+      "date": "Diciembre 2026"
+    },
     {
       "tag": "OPTIMIZACIÓN",
       "title": "Más fluido que nunca",

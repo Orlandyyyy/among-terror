@@ -12,9 +12,15 @@ import { segs, rain, dust, doorLeaves, colliders } from './world.js';
 import { SFX, fall, door as doorSfx, whisperName, dragLoop, grabBody, dropBody, strain } from './audio.js';
 import { makeGuest, animate, disposeGuest } from './chars.js';
 import { $ } from './ui.js';
+import { makeTrueFace } from './face.js';
 
 let C = null; // contexto que nos pasa main.js
-export function initExtras(ctx) { C = ctx; }
+export function initExtras(ctx) {
+  C = ctx;
+  // cara para los pantallazos: se crea una vez y queda escondida (así no se traba al salir)
+  FF = makeTrueFace(); FF.g.position.set(0, -500, 0); FF.g.traverse(o => { o.castShadow = false; }); scene.add(FF.g);
+}
+let FF = null, flashes = 0;
 const now = () => performance.now();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const X = {
@@ -28,7 +34,7 @@ export const X = {
 // RESETEO POR RONDA
 // =====================================================================
 export function resetExtras() {
-  Object.assign(X, { camsBroken: 0, watchers: 0, camPage: 0, camFocus: -1, camSabCdEnd: now() + 20000, myLampUntil: 0, disgUntil: 0, disgCdEnd: now() + 10000, lampCdEnd: now() + 10000, drag: null, grabT: 0, jolt: 0, strainAt: 0, hbS: 0, scared: [], fear: 0, spike: 0, heartI: 0, nextEvent: now() + rnd(25000, 40000), bullets: 1, pulseList: null, startT: now() });
+  Object.assign(X, { camsBroken: 0, watchers: 0, camPage: 0, camFocus: -1, camSabCdEnd: now() + 20000, myLampUntil: 0, disgUntil: 0, disgCdEnd: now() + 10000, lampCdEnd: now() + 10000, drag: null, grabT: 0, jolt: 0, strainAt: 0, hbS: 0, scared: [], fear: 0, spike: 0, heartI: 0, nextEvent: now() + rnd(25000, 40000), bullets: 1, pulseList: null, startT: now() }); flashes = 0;
   X.lampOff.clear(); stopWatching(true); closePulse(); closeDisguiseMenu();
   SEC.closets.forEach(c => { c.open = c.target = 0; c.body = false; c.flies.visible = false; });
   clearDecals(); clearEvents();
@@ -484,8 +490,39 @@ function evWhisper() {
   return true;
 }
 function evMapMusic() { const t = MAP.id === 'mansion' ? MAP.TASKS.piano : MAP.id === 'circo' ? MAP.TASKS.cuerdaCarrusel : MAP.TASKS.cajaMusica; if (!t) return false; const d = Math.hypot(t.x - C.G.me.x, t.z - C.G.me.z); if (d > 26) return false; SFX.music({ x: t.x, y: 1.2, z: t.z }); return true; }
+// ---------- pantallazo: la cara real aparece pegada a tu cara un instante ----------
+function evFlash() {
+  const G = C.G, cam = C.camera; if (!FF || !cam || flashes >= 2 || now() - X.startT < 90000) return false;
+  flashes++; const t0 = now(), dur = 150 + Math.random() * 70, L = C.lantern, f = new THREE.Vector3();
+  SFX.sting(); SFX.glitch?.(); X.spike = 1; C.flick(.35);
+  events.push({ update: () => {
+    const e = now() - t0; if (e > dur) return false;
+    cam.getWorldDirection(f); FF.g.position.copy(cam.position).addScaledVector(f, .4); FF.g.position.y -= .04; L.color.set('#9fb2ff'); FF.g.quaternion.copy(cam.quaternion);
+    FF.setOpen(.55 + e / dur * .3); L.position.copy(cam.position).addScaledVector(f, .25); L.position.y -= .3;
+    return true; }, dispose: () => { FF.g.position.set(0, -500, 0); L.color.set('#ffad5c'); C.flick(.3); } });
+  return true;
+}
+// ---------- tu farol se muere… y cuando vuelve la luz, hay algo delante de ti ----------
+function evLampFace() {
+  const G = C.G; if (X.myLampUntil > now()) return false;
+  const fx = Math.sin(G.me.ry), fz = Math.cos(G.me.ry), x = G.me.x + fx * 1.35, z = G.me.z + fz * 1.35;
+  if (!C.lineClear(G.me.x, G.me.z, G.me.x + fx * 2.2, G.me.z + fz * 2.2) || !roomAt(x, z)) return false;
+  const c = makeGuest('#0a0a0c', '', 0, { tag: false, lantern: false, keepHole: true }), face = makeTrueFace();
+  face.g.position.set(0, 1.5, .31); c.rig.add(face.g); face.setOpen(.7); c.eyes.forEach(e => e.visible = false); c.knife.visible = false;
+  { let mk = null; c.rig.traverse(o => { if (!mk && o.isMesh && o.material?.map) mk = o; }); if (mk) mk.visible = false; }
+  c.x = x; c.z = z; c.root.position.set(x, 0, z); c.ry = Math.atan2(G.me.x - x, G.me.z - z); c.root.rotation.y = c.ry; c.root.visible = false;
+  const off = 1500 + Math.random() * 600, t0 = now(); X.myLampUntil = t0 + off; SFX.puff(); setTimeout(() => SFX.breath(.9, true), 500); setTimeout(() => SFX.breath(.9, false), 1100);
+  let shown = false;
+  events.push({ update: dt => {
+    const e = now() - t0;
+    if (!shown && e < off) C.flick(.12);
+    if (!shown && e > off) { shown = true; c.root.visible = true; SFX.sting(); SFX.glitch?.(); X.spike = 1; C.lantern.color.set('#b9c6ff'); }
+    if (shown) { const k = Math.min(1, (e - off) / 520), d = 1.35 - k * k * .75; c.x = G.me.x + fx * d; c.z = G.me.z + fz * d; c.root.position.set(c.x, 0, c.z); c.ry = Math.atan2(G.me.x - c.x, G.me.z - c.z); c.root.rotation.y = c.ry; face.setOpen(.6 + k * .25); c.arms.forEach(a => a.rotation.x = -1.5 - k * .3); }
+    return e < off + 560; }, dispose: () => { disposeGuest(c); C.lantern.color.set('#ffad5c'); C.flick(.25); } });
+  return true;
+}
 const EVENTS = {
-  mansion: [evNameBlood, evBehind, evMapMusic, evDoor, evFall, evWhisper, evDoor, evFall], hospital: [evWheelchair, evIntercom, evNameBlood, evBehind, evDoor, evFall, evWhisper, evDoor], circo: [evMannequin, evMapMusic, evBehind, evNameBlood, evDoor, evFall, evWhisper, evFall],
+  mansion: [evNameBlood, evBehind, evMapMusic, evDoor, evFall, evWhisper, evDoor, evFall, evLampFace, evFlash], hospital: [evWheelchair, evIntercom, evNameBlood, evBehind, evDoor, evFall, evWhisper, evDoor, evLampFace, evFlash], circo: [evMannequin, evMapMusic, evBehind, evNameBlood, evDoor, evFall, evWhisper, evFall, evLampFace, evFlash],
 };
 function updateDirector(dt) {
   const G = C.G;
@@ -502,7 +539,7 @@ function updateDirector(dt) {
 // =====================================================================
 // BUCLE
 // =====================================================================
-export const __ev = { evDoor: () => evDoor(), evFall: () => evFall(), evWhisper: () => evWhisper(), evNameBlood: () => evNameBlood(), evBehind: () => evBehind(), evWheelchair: () => evWheelchair(), evIntercom: () => evIntercom(), evMannequin: () => evMannequin() };
+export const __ev = { evDoor: () => evDoor(), evFall: () => evFall(), evWhisper: () => evWhisper(), evNameBlood: () => evNameBlood(), evBehind: () => evBehind(), evWheelchair: () => evWheelchair(), evIntercom: () => evIntercom(), evMannequin: () => evMannequin(), evFlash: () => { flashes = 0; const s0 = X.startT; X.startT = -1e9; const r = evFlash(); X.startT = s0; return r; }, evLampFace: () => evLampFace() };
 export function updateExtras(dt, t) {
   if (!C) return;
   updateDoors(); updateClosets(dt, t); updateCamLeds(t); updateScreens(t); updateSteps(); updateHeart(dt, t); updateDirector(dt); drawEcg(t);
