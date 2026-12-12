@@ -123,7 +123,7 @@ function compactChar(c, cloth, keep) {
   if (c.lamp) { const ir = c.lamp.children.filter(o => o.isMesh && o.material === M.iron); if (ir.length > 1) bake(ir, c.lamp, M.iron).castShadow = false; }
   c.mats.push(vc, trim);
 }
-export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = true, parent = scene, hat = '' } = {}) {
+export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = true, parent = scene, hat = '', keepHole = false } = {}) {
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
   const cloth = new THREE.MeshPhysicalMaterial({ color, roughness: .78, sheen: .55, sheenRoughness: .5, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#fff'), .3), bumpMap: clothBump, bumpScale: 1.2 });
   const dark = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).multiplyScalar(.42), roughness: .8, sheen: .4, sheenColor: new THREE.Color(color), bumpMap: clothBump, bumpScale: 1 });
@@ -136,7 +136,7 @@ export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = tr
   m(geo.clasp, claspM, 0, 1.3, .3, rig).scale.set(1, 1.3, .6);
   m(HOOD, cloth, 0, 1.6, -.03, rig);
   const hol = new THREE.Mesh(HOOD, outlineMat); hol.position.set(0, 1.6, -.03); hol.scale.setScalar(1.05); rig.add(hol);
-  m(geo.hole, holeM, 0, 1.55, .16, rig).scale.set(.33, .37, .2);
+  const holeMesh = m(geo.hole, holeM, 0, 1.55, .16, rig); holeMesh.scale.set(.33, .37, .2);
   const mt = maskTex(maskStyle, color);
   const maskM = new THREE.MeshPhysicalMaterial({ map: mt, emissiveMap: mt, emissive: '#ffffff', emissiveIntensity: .22, roughness: .22, clearcoat: 1, clearcoatRoughness: .1 }); mats.push(maskM);
   m(geo.mask, maskM, 0, 1.53, .24, rig).scale.set(.26, .31, .17);
@@ -161,9 +161,9 @@ export function makeGuest(color, name, maskStyle = 0, { tag = true, lantern = tr
   // solo las piezas grandes dan sombra (las pequeñas no se notan y cuestan 6 dibujos más cada una)
   rig.traverse(o => { if (o.isMesh) o.castShadow = o.geometry === ROBE || o.geometry === HOOD || o.geometry === CAPE; });
   const ch = { rig, arms, legs, lamp, mats };
-  compactChar(ch, cloth, new Set([...eyes, knife, ...knife.children]));
+  compactChar(ch, cloth, new Set([...eyes, knife, ...knife.children, ...(keepHole ? [holeMesh] : [])])); if (keepHole) ch.hole = holeMesh;
   parent.add(root);
-  return { root, rig, arms, hatG, legs, eyes, knife, lamp, label, speak, blob, mats, color, name, phase: Math.random() * 6, x: 0, z: 0, ry: 0, alive: true, deadT: 0, speed: 0, mv: 0 };
+  return { hole: ch.hole, root, rig, arms, hatG, legs, eyes, knife, lamp, label, speak, blob, mats, color, name, phase: Math.random() * 6, x: 0, z: 0, ry: 0, alive: true, deadT: 0, speed: 0, mv: 0 };
 }
 export function setGhost(c, on) {
   c.root.traverse(o => { if (o.isMesh && o.material && o.material !== outlineMat) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(mm => { if (!mm.userData.ghostClone && on) { } }); } });

@@ -16,6 +16,7 @@ import { createBotKit } from './bots.js';
 import { COLORS, KILL_STYLES } from './logic.js';
 import { drawScareFace, screenBlood, deathFx, updateFx, clearFx, redEyes } from './fx.js';
 import * as EX from './extras.js';
+import { CINE, initCine, startCine, stopCine, updateCine, cineCamera, cineLights } from './cine.js';
 import { startI18n, T } from './i18n.js';
 import { SEC, battMesh } from './world-security.js';
 import { $, S, save, applySaved, toast, openSettings, closeSettings, settingsOpen, capturingKey, drawMap, avatarSVG, ACTIONS, keyLabel, onKeys, levelOf, xpFor, UNLOCKS, addXP } from './ui.js';
@@ -593,6 +594,17 @@ function makeBody(b) {
   c.info = b; G.bodies.set(b.id, c);
 }
 function clearBodies() { G.bodies.forEach(c => disposeGuest(c)); G.bodies.clear(); }
+// apariencia de un jugador para los actores de la cinemática
+const lookInfo = p => { const L = p ? lookSrc(p) : null; return { color: L?.color || '#5a1010', mask: L?.mask ?? 0, hat: L?.cos?.hat || '', name: p?.name || '' }; };
+// durante la cinemática solo se ven el asesino y la víctima (nadie se mete delante de la cámara)
+function hideForCine(m) { const b = G.bodies.get(m.victim); if (b) CINE.hide.add(b); G.players.forEach(p => { if (p.c) CINE.hide.add(p.c); if (p.pet) CINE.hide.add(p.pet); }); if (G.myPet) CINE.hide.add(G.myPet); }
+function cineDone(role) {
+  stopCine(); lantern.color.set('#ffad5c'); lantern.distance = 10;
+  if (role === 'killer') { G.scare = null; document.body.classList.remove('cine'); if (!G.dead) vm.g.visible = true; return; }
+  const s = G.scare; screenBlood(2);
+  $('deadP').textContent = (STYLE_TXT[s?.style] || 'Te asesinaron') + (s?.by ? ` · ${s.by.name}` : '') + ' · AHORA ERES UN FANTASMA'; $('dead').classList.add('on');
+  setTimeout(() => { $('dead').classList.remove('on'); if (Grade.live) { Grade.live.vig.value = 1; Grade.live.danger.value = 0; } G.roll = 0; if (G.scare?.cine) becomeGhost(); }, 2000);
+}
 const KILL_SFX = { apuñalar: () => SFX.stab(), estrangular: () => SFX.choke(), cuello: () => SFX.crack(), arrastrar: () => SFX.drag(), disparo: () => { } };
 function onKilled(m) {
   // la víctima grita y se oye en todo el mapa (lejos suena apagado y con eco)
@@ -604,15 +616,21 @@ function onKilled(m) {
     const k = G.players.get(m.by);
     if (m.by === G.myId) { toast('¡Disparaste a un inocente! Pagaste el error con tu vida.', 4500); screenBlood(1); becomeGhost(); return; }
     closeTask(true); closeMapUI(); closeSabMenu(); setMusic('none'); unlock();
-    G.scare = { t: 0, by: k, style: m.style, ry0: G.me.ry }; drawScareFace(k?.color || '#300', k?.mask ?? 0, m.style);
-    (KILL_SFX[m.style] || SFX.stab)(); document.body.classList.add('cine');
+    // cinemática: la cámara sale de tus ojos y ves cómo te matan
+    G.scare = { t: 0, by: k, style: m.style, ry0: G.me.ry, cine: true }; document.body.classList.add('cine'); vm.g.visible = false;
+    startCine({ style: m.style, role: 'victim', killer: lookInfo(k), victim: lookInfo(G.players.get(G.myId)), kPos: k?.c ? { x: k.c.x, z: k.c.z } : { x: m.body.x - Math.sin(G.me.ry) * 2, z: m.body.z - Math.cos(G.me.ry) * 2 }, vPos: { x: G.me.x, z: G.me.z, ry: G.me.ry } });
+    hideForCine(m); CINE.fx = m.fx; SFX.sting();
     return;
   }
   const p = G.players.get(m.victim); if (p) { p.dead = true; if (p.c) { if (G.dead) setGhost(p.c, true); else p.c.root.visible = false; } if (p.pet) p.pet.visible = false; }
   if (m.by === G.myId) {
     G.killCdEnd = now() + G.settings.killCd * 1000; G.myKills += G.role === 'impostor' ? 1 : 0;
-    if (G.role === 'sheriff') { toast('¡Le diste al asesino!'); } else { (KILL_SFX[m.style] || SFX.kill)(); if (m.style === 'apuñalar') screenBlood(.6); }
-    flash(.35);
+    if (G.role === 'sheriff') { toast('¡Le diste al asesino!'); flash(.35); }
+    else if (!G.dead) { // el asesino también ve su cinemática (más corta)
+      G.killAnim = null; G.scare = { t: 0, style: m.style, cine: true, killer: true }; document.body.classList.add('cine'); vm.g.visible = false;
+      startCine({ style: m.style, role: 'killer', killer: lookInfo(G.players.get(G.myId)), victim: lookInfo(p), kPos: { x: G.me.x, z: G.me.z }, vPos: { x: m.body.x, z: m.body.z, ry: m.body.ry } });
+      hideForCine(m); CINE.fx = m.fx; SFX.sting();
+    }
   } else if (!G.dead && d < 12 && lineClear(G.me.x, G.me.z, m.body.x, m.body.z)) { SFX.kill(); (KILL_SFX[m.style] || (() => { }))(); G.tensionT = now() + 25000; }
   else if (!G.dead && d < 22) { SFX.scream({ x: m.body.x, y: 1.4, z: m.body.z }); G.tensionT = now() + 20000; }
   if (G.role === 'doctor' && m.victim === G.protect && !G.dead && !G.revived) toast(`¡Mataron a tu protegido! Ve a su cuerpo y pulsa ${K('ability')} para revivirlo.`, 5000);
@@ -724,7 +742,7 @@ let meetTimer = null;
 const SKULL = '<path d="M12 2C7 2 4 5.6 4 9.8c0 2.6 1.2 4.4 3 5.5V18c0 .6.4 1 1 1h1v2h2v-2h2v2h2v-2h1c.6 0 1-.4 1-1v-2.7c1.8-1.1 3-2.9 3-5.5C20 5.6 17 2 12 2zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>';
 const BELLI = '<path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/>';
 function onMeeting(m, skipSplash) {
-  closeTask(true); closeMapUI(); closeSabMenu(); unlock(); G.scare = null; G.killAnim = null; document.body.classList.remove('cine'); $('scare').classList.add('hide'); $('dead').classList.remove('on');
+  closeTask(true); closeMapUI(); closeSabMenu(); unlock(); stopCine(); G.scare = null; G.killAnim = null; document.body.classList.remove('cine'); $('scare').classList.add('hide'); $('dead').classList.remove('on');
   EX.stopWatching(true); EX.closePulse(); EX.closeDisguiseMenu(); EX.X.drag = null; SEC.closets.forEach(c => { c.target = 0; c.body = false; });
   G.players.forEach(p => { if (p.disg != null) { p.disg = null; refreshGuest(p); } }); if (EX.X.disgUntil) { EX.X.disgUntil = 0; vm.setColor(S.color); }
   clearBodies(); clearSab(); clearScares(); G.meeting = m; G.myVote = null; G.lastMeeting = now();
@@ -813,7 +831,7 @@ function onResume(m) {
   renderTasks(); lockSoon();
 }
 function onOver(m) {
-  closeTask(true); closeMapUI(); closeSabMenu(); clearInterval(meetTimer); unlock(); G.scare = null; G.killAnim = null; document.body.classList.remove('cine'); $('scare').classList.add('hide'); $('dead').classList.remove('on');
+  closeTask(true); closeMapUI(); closeSabMenu(); clearInterval(meetTimer); unlock(); stopCine(); G.scare = null; G.killAnim = null; document.body.classList.remove('cine'); $('scare').classList.add('hide'); $('dead').classList.remove('on');
   ['meeting', 'splash', 'ejectT', 'reveal', 'clue'].forEach(id => $(id).classList.add('hide')); clearSab(); clearScares();
   const meRole = m.roles.find(r => r.id === G.myId)?.role, win = (m.winner === 'impostor') === (meRole === 'impostor');
   const winners = m.roles.filter(r => (r.role === 'impostor') === (m.winner === 'impostor'));
@@ -1114,10 +1132,11 @@ function frame() {
     const look = Math.atan2(MAP.BELL.x - G.me.x, MAP.BELL.z - G.me.z); G.me.ry += Math.atan2(Math.sin(look - G.me.ry), Math.cos(look - G.me.ry)) * Math.min(1, dt * 3); G.me.pitch += (-.2 - G.me.pitch) * Math.min(1, dt * 3);
   }
   let eye = G.dead ? 1.85 + Math.sin(t * 1.5) * .05 : EYE, shake = 0;
-  if (G.scare) { const r = scareAnim(dt); eye += r.dy; shake = r.shake; } else G.roll *= .9;
+  if (G.scare?.cine) { if (CINE.on) updateCine(dt, t); if (Grade.live) Grade.live.danger.value = CINE.on ? .35 : Grade.live.danger.value; } else if (G.scare) { const r = scareAnim(dt); eye += r.dy; shake = r.shake; } else G.roll *= .9;
   let dragRoll = 0; if (G.mode === 'play' && !G.dead) { const dc = EX.dragCam(t, moving); eye += dc.dy; dragRoll = dc.roll; }
   camera.position.set(G.me.x + (Math.random() - .5) * shake, eye + bobY + (Math.random() - .5) * shake, G.me.z);
   camera.rotation.set(G.me.pitch, G.me.ry + Math.PI, Math.sin(stepPhase) * bobAmt * .15 + G.roll + dragRoll);
+  if (CINE.on) cineCamera(camera);
   camera.updateMatrixWorld();
   updateViewmodel(dt, t, moving, bobAmt);
   // farol propio
@@ -1135,7 +1154,7 @@ function frame() {
   if (G.mode === 'play' && !G.dead && !G.scare) setMusic(G.sab || now() < G.tensionT ? 'tension' : 'game');
 
   updateGuests(dt, t);
-  updateLights(t);
+  updateLights(t); if (CINE.on) cineLights(lantern, pool);
   if (G.mode === 'play') { EX.grabUpdate(dt, held('drag') && !taskOpen()); $('hud').classList.toggle('hide', !!G.scare || EX.X.watching); if (EX.X.watching) { $('prompt').classList.add('hide'); $('cross').classList.add('hide'); } if (G.scare) { $('prompt').classList.add('hide'); $('cross').classList.add('hide'); } else if (!EX.X.watching) { $('cross').classList.remove('hide'); updateHud(t); tutCheck(); } }
   if (G.mode === 'lobby') { const nb = nearBook(), nd = nearBoard(); $('prompt').classList.toggle('hide', !nb && !nd); if (nb) $('prompt').innerHTML = `<b>${K('use')}</b> Libro de visitas: personalizar`; else if (nd) $('prompt').innerHTML = `<b>${K('use')}</b> Tablón: ajustes de la partida`; }
   camera.getWorldDirection(tmp2); setListener(camera.position, tmp2);
@@ -1232,8 +1251,8 @@ function updateGuests(dt, t) {
     if (G.mode !== 'meeting' && G.mode !== 'splash' && !(G.scare && G.scare.by === p)) { if (!interp(p, c)) { c.x += (p.tx - c.x) * k; c.z += (p.tz - c.z) * k; c.ry = p.ry; } }
     c.speed = Math.hypot(c.x - px, c.z - pz) / Math.max(dt, 1e-4); if (c.speed < .4) c.speed = 0;
     const show = G.mode === 'menu' ? false : p.dead ? G.dead && G.mode === 'play' : true;
-    c.root.visible = show;
-    if (p.pet) { p.pet.visible = show && !p.dead; if (p.pet.visible) updatePet(p.pet, c.x, c.z, c.ry, dt, t); }
+    c.root.visible = show && !CINE.hide.has(c);
+    if (p.pet) { p.pet.visible = show && !p.dead && !CINE.hide.has(p.pet); if (p.pet.visible) updatePet(p.pet, c.x, c.z, c.ry, dt, t); }
     if (!show) return;
     animate(c, dt, t);
     const d = Math.hypot(c.x - G.me.x, c.z - G.me.z);
@@ -1244,10 +1263,10 @@ function updateGuests(dt, t) {
     document.querySelector(`.pl[data-id="${id}"] .spk`)?.classList.toggle('on', speaking);
     document.querySelector(`.vc[data-id="${id}"] .spk`)?.classList.toggle('on', speaking);
   });
-  if (G.myPet) { G.myPet.visible = (G.mode === 'play' || G.mode === 'lobby') && !G.dead; if (G.myPet.visible) updatePet(G.myPet, G.me.x, G.me.z, G.me.ry, dt, t); }
+  if (G.myPet) { G.myPet.visible = (G.mode === 'play' || G.mode === 'lobby') && !G.dead && !CINE.hide.has(G.myPet); if (G.myPet.visible) updatePet(G.myPet, G.me.x, G.me.z, G.me.ry, dt, t); }
   const mine = myLevel() > 4; document.querySelector(`.pl[data-id="${G.myId}"] .spk`)?.classList.toggle('on', mine); document.querySelector(`.vc[data-id="${G.myId}"] .spk`)?.classList.toggle('on', mine);
   for (const b of ['bMic', 'bMic2']) { $(b).classList.toggle('off', V.status !== 'on' || V.muted); $(b).classList.toggle('live', transmitting() && mine); }
-  G.bodies.forEach(c => { animate(c, dt, t); c.root.visible = G.mode === 'play' && !c.hidden; if (c.pool) c.pool.visible = G.mode === 'play'; });
+  G.bodies.forEach(c => { animate(c, dt, t); c.root.visible = G.mode === 'play' && !c.hidden && !CINE.hide.has(c); if (c.pool) c.pool.visible = G.mode === 'play'; });
   if (G.mode === 'play') EX.updateDrag(dt, t);
 }
 function updateLights(t) {
@@ -1357,7 +1376,8 @@ function scareAnim(dt) {
 }
 
 // =====================================================================
-EX.initExtras({ G, S, K, surfAt, vm, hemi, lantern, toast, unlock, lockSoonReq, facing, lineClear, deathFx, refreshGuest, renderTasks, mapScare, scarePts, taskOpen, flick: v => { G.flickT = Math.max(G.flickT, v); } });
+initCine({ camera, lineClear, flash, sfx: n => SFX[n]?.(), hit: (x, z, big) => { deathFx('sangre', x, z); if (big && CINE.fx && CINE.fx !== 'sangre') deathFx(CINE.fx, x, z); SFX.stab(); }, reveal: role => { SFX.jumpscare(); SFX.glitch(); flash(role === 'victim' ? .5 : .25); if (role === 'victim') screenBlood(.8); }, done: cineDone });
+EX.initExtras({ G, S, K, surfAt, vm, hemi, lantern, camera, toast, unlock, lockSoonReq, facing, lineClear, deathFx, refreshGuest, renderTasks, mapScare, scarePts, taskOpen, flick: v => { G.flickT = Math.max(G.flickT, v); } });
 setMode('boot');
 addEventListener('pointerdown', () => { initAudio(); if (G.mode === 'menu') setMusic('menu'); }, { once: true });
 frame();
