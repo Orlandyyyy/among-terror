@@ -1,7 +1,8 @@
 // =====================================================================
 // Mapa 2: HOSPITAL PSIQUIÁTRICO ABANDONADO
 // =====================================================================
-import { THREE, M, rnd, R, mesh, box, rbox, cyl, sph, group, candle, light, addCol, table, chair, rug, plant, anim, scare, blood, wpos, bulb } from './wcore.js';
+import { THREE, M, rnd, R, mesh, box, rbox, cyl, sph, group, candle, light, addCol, table, chair, rug, plant, anim, scare, blood, wpos, bulb, inter } from './wcore.js';
+import { SFX } from './audio.js';
 import { tex, portrait } from './gfx.js';
 import { MAP, seat } from './map.js';
 import { fuseBox } from './world-mansion.js';
@@ -138,7 +139,106 @@ export function dressHospital() {
   rbox(1.2, .8, .6, .03, M.darkWood, 51, .4, 47.55); const mb = rbox(.3, .2, .25, .03, M.gold, 51, .9, 47.5); addCol(50.4, 47.2, 51.6, 48);
   { const t = tex(512, 256, g => { g.fillStyle = '#e8e0d0'; g.fillRect(0, 0, 512, 256); g.lineWidth = 5; for (let i = 0; i < 3; i++) { const x = 90 + i * 160; g.strokeStyle = ['#111', '#a00', '#111'][i]; g.beginPath(); g.arc(x, 90, 30, 0, 7); g.moveTo(x, 120); g.lineTo(x, 190); g.moveTo(x - 40, 150); g.lineTo(x + 40, 150); g.moveTo(x, 190); g.lineTo(x - 30, 240); g.moveTo(x, 190); g.lineTo(x + 30, 240); g.stroke(); } g.fillStyle = '#a00'; g.font = '900 30px Georgia'; g.fillText('NO NOS DEJAN SALIR', 90, 40); }); const g = group(51, 38.18, 0); mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshStandardMaterial({ map: t, roughness: .9 }), 0, 1.7, .03, { parent: g, cast: false }); }
   light(51, 2.6, 43, '#ffb8c8', 7, 9, .2); fluo(51, 45, true, .4);
+  { const n0 = R.root.children.length; masCosas(); interactivos(); sinSombraPequenos(n0); }
   // puntos de susto
   for (const [x, z] of [[1.5, 23], [70.5, 23], [36, 23], [7, 40], [55, 46], [22, 6], [65, 39]]) scare(x, z, 'figura');
 }
 const xray = tex(256, 192, g => { g.fillStyle = '#05080c'; g.fillRect(0, 0, 256, 192); g.strokeStyle = 'rgba(200,230,255,.85)'; g.lineWidth = 6; g.beginPath(); g.ellipse(128, 40, 26, 30, 0, 0, 7); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(128, 70); g.lineTo(128, 180); g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(128, 90 + i * 15, 50 - i * 2, 7, 0, 0, Math.PI); g.stroke(); } });
+
+// =====================================================================
+// Más objetos por sala
+// =====================================================================
+const dyn = o => { o.userData.dynamic = true; return o; };
+const cardboard = new THREE.MeshStandardMaterial({ color: '#7a6040', roughness: 1 });
+function boxes(x, z, n = 3) { for (let i = 0; i < n; i++) { const b = rbox(.5, .35, .4, .02, cardboard, x + rnd(-.3, .3), .18 + (i > 1 ? .35 : 0), z + rnd(-.3, .3)); b.rotation.y = rnd(-.5, .5); } addCol(x - .4, z - .35, x + .4, z + .35); }
+function shelfUnit(x, z, ry, w = 1.6) { const g = group(x, z, ry); for (let i = 0; i < 4; i++) box(w, .04, .45, metal, 0, .2 + i * .55, 0, { parent: g }); for (const s of [-1, 1]) box(.04, 2, .45, metal, s * w / 2, 1, 0, { parent: g }); for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) if (Math.random() < .7) rbox(.35, .25, .3, .02, cardboard, -w / 2 + .3 + k * .5, .35 + i * .55, 0, { parent: g }); const c = wpos(g, 0, 0, 0), hw = Math.abs(Math.cos(ry)) * w / 2 + Math.abs(Math.sin(ry)) * .25, hd = Math.abs(Math.sin(ry)) * w / 2 + Math.abs(Math.cos(ry)) * .25; addCol(c.x - hw, c.z - hd, c.x + hw, c.z + hd); }
+function tank(x, z) { cyl(.12, .12, 1.1, new THREE.MeshStandardMaterial({ color: '#2a6a4a', metalness: .6, roughness: .4 }), x, .55, z, 12); sph(.12, M.steel, x, 1.12, z); }
+function tray(x, y, z) { box(.5, .02, .35, M.steel, x, y, z, { cast: false }); for (let i = 0; i < 5; i++) { const t = box(.015, .01, .22, M.steel, x - .18 + i * .09, y + .015, z, { cast: false }); t.rotation.y = rnd(-.2, .2); } }
+function drawing(x, z, ry, seed) { const t = tex(128, 128, g => { g.fillStyle = '#efe8d8'; g.fillRect(0, 0, 128, 128); g.lineWidth = 3; g.strokeStyle = seed % 2 ? '#a00' : '#222'; g.beginPath(); g.arc(64, 40, 16, 0, 7); g.moveTo(64, 56); g.lineTo(64, 96); g.moveTo(40, 70); g.lineTo(88, 70); g.moveTo(64, 96); g.lineTo(44, 120); g.moveTo(64, 96); g.lineTo(84, 120); g.stroke(); if (seed % 3 === 0) { g.fillStyle = '#000'; g.fillRect(20, 20, 20, 90); } }); const g = group(x, z, ry); mesh(new THREE.PlaneGeometry(.45, .45), new THREE.MeshStandardMaterial({ map: t, roughness: .9 }), 0, 1.5 + rnd(-.2, .2), .02, { parent: g, cast: false }).rotation.z = rnd(-.2, .2); }
+function masCosas() {
+  // pasillo: fluorescente roto colgando, silla volcada, carteles, camilla vacía
+  { const g = dyn(group(52, 22.2)); g.position.y = H() - .1; const b = box(1.2, .05, .12, fluoM.clone(), .6, 0, 0, { parent: g, cast: false }); b.material.emissiveIntensity = .4; g.rotation.z = -.9; anim(t => { g.rotation.z = -.9 + Math.sin(t * 1.3) * .08; b.material.emissiveIntensity = Math.sin(t * 17) > .7 ? 2 : .2; }); }
+  { const c = chair(40, 22.6, 1.2, leather, metal); c.rotation.x = 1.4; c.position.y = .25; }
+  iv(66, 24.8); papers(10, 23, 8, 1.6); papers(60, 23.5, 6, 1.4); blood(18, 24.5, .35, 1);
+  // recepción: dispensador de agua, cajas, reloj parado
+  cyl(.2, .2, 1, new THREE.MeshStandardMaterial({ color: '#c8ccd0' }), 1, .5, 7.2, 12); cyl(.16, .16, .45, new THREE.MeshPhysicalMaterial({ color: '#8ac0d8', transmission: .5, transparent: true, opacity: .6 }), 1, 1.22, 7.2, 12); addCol(.75, 6.95, 1.25, 7.45);
+  boxes(12.8, 7.2); { const g = group(7, 6.17, 0); cyl(.32, .32, .05, M.darkWood, 0, 2.4, 0, 20, { parent: g }).rotation.x = Math.PI / 2; mesh(new THREE.CircleGeometry(.28, 20), new THREE.MeshStandardMaterial({ color: '#e8e0c8' }), 0, 2.4, .03, { parent: g, cast: false }); box(.02, .2, .01, M.black, 0, 2.48, .04, { parent: g, cast: false }); }
+  // celdas: cubos, inodoro, colchones tirados
+  for (const [x, z] of [[15.2, 7.6], [20.5, 7.6], [26.2, 7.6]]) cyl(.16, .13, .3, rust, x, .15, z, 10);
+  for (const x of [18.4, 29.2]) { rbox(.4, .45, .5, .1, M.porcelain, x, .22, 4.6); }
+  // quirófano: tanques de oxígeno, bandeja de instrumentos, cubo con sangre, monitor
+  tank(31, 4.6); tank(31.35, 4.7); tray(35.6, 1, 11.2); cyl(.2, .16, .35, M.steel, 38.5, .18, 14, 12); cyl(.17, .17, .01, new THREE.MeshStandardMaterial({ color: '#3a0004', roughness: .1 }), 38.5, .34, 14, 12);
+  // farmacia: cajas por el suelo y pastillas
+  boxes(45.5, 18.6); boxes(55, 18.4, 2); for (let i = 0; i < 25; i++) sph(.015, new THREE.MeshStandardMaterial({ color: i % 2 ? '#e8e8e0' : '#c03030' }), 50 + rnd(-1.5, 1.5), .015, 12.5 + rnd(-1, 1));
+  // rayos X: delantales de plomo y cajas de placas
+  { const g = group(71.6, 9, -Math.PI / 2); box(1.4, .05, .05, metal, 0, 1.9, 0, { parent: g }); for (let i = 0; i < 3; i++) rbox(.4, .8, .05, .05, new THREE.MeshStandardMaterial({ color: ['#2a4a6a', '#6a2a2a', '#3a3a3a'][i] }), -.45 + i * .45, 1.45, .05, { parent: g }); }
+  boxes(57.2, 18.5, 2);
+  // morgue: carrito de autopsia, balanza, cubos
+  tray(11.6, .92, 30.5); rbox(.7, .85, .45, .03, metal, 11.6, .43, 30.5); addCol(11.25, 30.25, 11.95, 30.75);
+  { cyl(.02, .02, 1.2, metal, 12.5, 1.6, 36, 6); const pan = cyl(.25, .2, .08, M.steel, 12.5, 1, 36, 14); cyl(.1, .1, .1, M.steel, 12.5, 2.2, 36, 10); }
+  cyl(.18, .15, .35, M.steel, 5.5, .18, 40.9, 12); blood(5.5, 40.5, .3);
+  // duchas: toallas, cubo, jabón
+  for (const z of [28.5, 31.5, 34.5]) { const t = box(.6, .02, .4, new THREE.MeshStandardMaterial({ color: '#b8b0a0', roughness: 1 }), 24 + rnd(-.5, .5), .012, z + rnd(-.3, .3), { cast: false }); t.rotation.y = rnd(0, 3); }
+  cyl(.17, .14, .32, rust, 16, .16, 36.8, 10);
+  // sala común: estantería, ajedrez, rompecabezas por el suelo
+  shelfUnit(28.4, 33.5, Math.PI / 2); for (let i = 0; i < 14; i++) { const p = box(.08, .01, .08, new THREE.MeshStandardMaterial({ color: `hsl(${rnd(0, 360)},40%,45%)` }), 39 + rnd(-1, 1), .006, 27.5 + rnd(-.6, .6), { cast: false }); p.rotation.y = rnd(0, 3); }
+  rbox(.8, .7, .8, .03, M.darkWood, 42.4, .35, 41.2); addCol(42, 40.8, 42.8, 41.6);
+  // dirección: archivadores, cajas, banderín, máquina de escribir
+  shelfUnit(57.6, 30.5, -Math.PI / 2, 1.4); boxes(45.6, 37.2, 2);
+  // calderas: montón de carbón, palas, manómetros
+  for (let i = 0; i < 30; i++) sph(rnd(.08, .16), new THREE.MeshStandardMaterial({ color: '#141414', roughness: .7 }), 59.5 + rnd(-.6, .6), rnd(.05, .35), 40.6 + rnd(-.6, .6)); addCol(58.8, 39.9, 60.2, 41.3);
+  { const sh = box(.05, 1.2, .05, M.darkWood, 61, .7, 41.7); sh.rotation.z = .25; box(.25, .3, .03, M.iron, 61.15, .15, 41.7); }
+  for (const z of [28, 33.5]) { const g = cyl(.15, .15, .05, M.steel, 71.9, 1.7, z, 16); g.rotation.z = Math.PI / 2; }
+  // pabellón: biombos entre camas
+  for (const z of [41, 45]) { const g = group(21.2, z, 0); for (let i = 0; i < 3; i++) { const p = box(.6, 1.6, .02, new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 1, transparent: true, opacity: .85 }), -.6 + i * .6, 1, 0, { parent: g }); p.rotation.y = (i - 1) * .3; } for (const s of [-1, 1]) cyl(.015, .015, 1.8, metal, s * .9, .9, 0, 6, { parent: g }); }
+  // infantil: dibujos en la pared, cubos de juguete
+  for (let i = 0; i < 6; i++) drawing(45 + i * 2, 38.17, 0, i);
+  for (let i = 0; i < 9; i++) { const c = box(.14, .14, .14, new THREE.MeshStandardMaterial({ color: ['#c03030', '#3050c0', '#d0b030'][i % 3] }), 49 + rnd(-.8, .8), .07 + (i > 5 ? .14 : 0), 44 + rnd(-.6, .6)); c.rotation.y = rnd(0, 3); }
+}
+// =====================================================================
+// Cosas para tocar
+// =====================================================================
+function interactivos() {
+  // recepción: el timbre del mostrador… y alguien responde desde lejos
+  { const x = 9.2, z = 10; cyl(.08, .1, .04, M.steel, x, 1.17, z, 14); const b = sph(.06, M.steel, x, 1.21, z); b.scale.y = .6;
+    inter(x, z + 1.1, 'Tocar el timbre', () => { SFX.note(96); setTimeout(() => SFX.note(96), 260); setTimeout(() => SFX.knock({ x: 22, y: 1.4, z: 6 }), 2200); }); }
+  // recepción: el teléfono suena… contestas y solo se oye respirar
+  inter(5.5, 11.1, 'Contestar el teléfono', () => { SFX.breath?.(.9, true); setTimeout(() => SFX.breath?.(.9, false), 900); setTimeout(() => SFX.whisper({ x: 5.5, y: 1.2, z: 10 }), 1700); });
+  // celdas: sacudir los barrotes (algo golpea desde dentro)
+  inter(16.8, 10, 'Sacudir los barrotes', () => { SFX.creak({ x: 16.8, y: 1.3, z: 9 }); setTimeout(() => SFX.slam({ x: 16.8, y: 1.3, z: 6 }), 900); });
+  // quirófano: el monitor cardíaco pita… y se queda plano
+  { const x = 35.4, z = 10.6; rbox(.5, .9, .4, .03, metal, x, .45, z); const scr = dyn(box(.42, .3, .02, new THREE.MeshStandardMaterial({ color: '#031008', emissive: '#0a5a2a', emissiveIntensity: .6 }), x, 1.1, z + .21, { cast: false })); rbox(.5, .4, .35, .03, M.black, x, 1.1, z); addCol(x - .28, z - .23, x + .28, z + .23);
+    let until = 0; anim(t => { const on = performance.now() < until; scr.material.emissiveIntensity = on ? (Math.sin(t * 9) > .8 ? 2.4 : .7) : .3; });
+    inter(x, z + 1, 'Encender el monitor', () => { until = performance.now() + 3000; [0, 700, 1400, 2100].forEach(d => setTimeout(() => SFX.note(90), d)); setTimeout(() => SFX.note(90), 2900); }); }
+  // morgue: abrir un cajón… y hay unos pies con su etiqueta
+  { const z = 34.7, y = 1.15, dr = dyn(group(.9, z)); dr.position.y = y; box(.7, .12, .58, M.steel, 0, 0, 0, { parent: dr }); const feet = sph(.12, sheet, .25, .1, 0, { parent: dr }); feet.scale.set(1.4, .7, 1.6); box(.06, .005, .04, new THREE.MeshStandardMaterial({ color: '#d8c090' }), .38, .16, .08, { parent: dr, cast: false });
+    let t0 = 0; anim(() => { const e = t0 ? (performance.now() - t0) / 1000 : 9; const k = e < .6 ? e / .6 : e < 6 ? 1 : Math.max(0, 1 - (e - 6) / .6); dr.position.x = .9 + k * .9; });
+    inter(2.4, z, 'Abrir un cajón de la morgue', () => { t0 = performance.now(); SFX.creak({ x: 1, y, z }); }); }
+  // duchas: abrir la ducha
+  { const x = 27.5, z = 31, drops = []; for (let i = 0; i < 18; i++) { const d = dyn(box(.01, .12, .01, new THREE.MeshBasicMaterial({ color: '#b0d8e8', transparent: true, opacity: .6 }), x + rnd(-.1, .1), 2.1 - rnd(0, 2), z + rnd(-.1, .1), { cast: false })); d.visible = false; drops.push(d); }
+    let on = false; anim((t, dt) => { drops.forEach(d => { d.visible = on; if (on) { d.position.y -= (dt || .016) * 5; if (d.position.y < .1) d.position.y = 2.1; } }); });
+    inter(26.2, z, 'Abrir la ducha', () => { on = !on; SFX.puff(); }); }
+  // sala común: el tocadiscos
+  { const x = 42.4, z = 41.2; const disc = dyn(cyl(.18, .18, .01, M.black, x, .72, z, 24)); const arm = box(.02, .01, .18, M.steel, x + .15, .74, z, { cast: false });
+    let until = 0; anim((t, dt) => { if (performance.now() < until) disc.rotation.y += (dt || .016) * 4; });
+    inter(x, z - 1, 'Poner el tocadiscos', () => { until = performance.now() + 4000; SFX.music({ x, y: 1, z }); }); }
+  // dirección: la máquina de escribir escribe sola
+  { const x = 51.7, z = 30.8; rbox(.42, .16, .32, .03, M.black, x, .9, z); const paper = dyn(box(.3, .3, .005, new THREE.MeshStandardMaterial({ color: '#eee8d8' }), x, 1.1, z - .1, { cast: false }));
+    inter(x, z + 1.1, 'Usar la máquina de escribir', () => { for (let i = 0; i < 12; i++) setTimeout(() => SFX.type(), i * 120); setTimeout(() => { for (let i = 0; i < 18; i++) setTimeout(() => SFX.type(), i * 90); }, 2600); }); }
+  // calderas: girar la válvula (sale vapor)
+  { const x = 62.5, z = 41.85; const wh = dyn(new THREE.Mesh(new THREE.TorusGeometry(.22, .03, 8, 20), new THREE.MeshStandardMaterial({ color: '#a02020', metalness: .5, roughness: .4 }))); wh.position.set(x, 1.3, z); R.root.add(wh); cyl(.05, .05, .3, M.copper, x, 1.3, z + .05, 8).rotation.x = Math.PI / 2;
+    const steam = []; for (let i = 0; i < 10; i++) { const s = dyn(sph(.12, new THREE.MeshBasicMaterial({ color: '#cfd8dc', transparent: true, opacity: .0, depthWrite: false }), x, 1.6, z - .1)); steam.push(s); }
+    let t0 = 0; anim(() => { const e = t0 ? (performance.now() - t0) / 1000 : 9; wh.rotation.z = Math.min(e, 1.2) * 4; steam.forEach((s, i) => { const k = (e * 1.5 + i / 10) % 1; const on = e < 3; s.position.set(x + Math.sin(i) * k * .4, 1.6 + k * 1.4, z - .1 - k * .6); s.scale.setScalar(.5 + k * 2); s.material.opacity = on ? (1 - k) * .4 : 0; }); });
+    inter(x, z - 1, 'Girar la válvula', () => { t0 = performance.now(); SFX.puff(); setTimeout(() => SFX.puff(), 300); }); }
+  // pabellón: mirar debajo de la cama
+  { const eyes = [-1, 1].map(s => { const e = dyn(sph(.025, new THREE.MeshBasicMaterial({ color: '#ff1525', fog: false }), 17.4, .18, 42.1 + s * .06)); e.visible = false; return e; });
+    let t0 = 0; anim(() => { const e = t0 ? performance.now() - t0 : 9e9; eyes.forEach(o => o.visible = e > 400 && e < 2200); });
+    inter(18.6, 42.1, 'Mirar debajo de la cama', () => { t0 = performance.now(); setTimeout(() => SFX.sting(), 400); }); }
+  // pabellón infantil: el caballito se mece solo
+  { const hz = 44.5; let t0 = 0; const horse = R.root.children.find(o => o.isGroup && Math.abs(o.position.x - 55.5) < .01 && Math.abs(o.position.z - hz) < .01);
+    if (horse) { dyn(horse); anim(t => { const e = t0 ? (performance.now() - t0) / 1000 : 99; horse.rotation.z = e < 8 ? Math.sin(e * 4) * .25 * (1 - e / 8) : 0; }); }
+    inter(55.5, hz, 'Mecer el caballito', () => { t0 = performance.now(); SFX.creak({ x: 55.5, y: .5, z: hz }); setTimeout(() => SFX.laugh?.({ x: 55.5, y: 1, z: hz }), 1500); }); }
+}
+
+// los objetos pequeños no dan sombra (la sombra del farol se dibuja 6 veces: así no hay lag)
+function sinSombraPequenos(from) { const kids = R.root.children.slice(from); kids.forEach(k => k.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = Math.max(o.scale.x, o.scale.y, o.scale.z); if (o.geometry.boundingSphere.radius * s < .6) o.castShadow = false; })); }

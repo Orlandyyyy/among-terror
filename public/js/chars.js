@@ -27,7 +27,7 @@ const FS = 1.14;
 export const CHAR_S = .78;
 const FR_BODY = (() => {
   const prof = [[.47, .30], [.50, .40], [.52, .60], [.51, .85], [.47, 1.05], [.40, 1.20], [.28, 1.30], [.12, 1.34], [0, 1.345]];
-  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 72), p = g.attributes.position;
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 48), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x), yb = y / FS, baja = Math.max(0, 1 - (yb - .3) / .8);
     const k = 1 + .035 * baja * Math.sin(a * 9) + .015 * baja * Math.sin(a * 17 + 1); x *= k; z *= k * .9;
@@ -38,7 +38,7 @@ const FR_BODY = (() => {
 })();
 const FR_HOOD = (() => {
   const R = .42 * FS, cy = -.01 * FS, ax = .235 * FS, ay = .225 * FS, t = .15 * FS;
-  const g = new THREE.SphereGeometry(R, 72, 44).toNonIndexed(), p = g.attributes.position, n = p.count;
+  const g = new THREE.SphereGeometry(R, 34, 22).toNonIndexed(), p = g.attributes.position, n = p.count;
   const inside = i => p.getZ(i) > 0 && (p.getX(i) / ax) ** 2 + ((p.getY(i) - cy) / ay) ** 2 < 1;
   const keep = [], rim = new Set();
   for (let f = 0; f < n; f += 3) { const ins = [f, f + 1, f + 2].map(inside); if (ins.some(Boolean)) { [f, f + 1, f + 2].forEach((v, j) => { if (!ins[j]) rim.add(v); }); } else keep.push(f); }
@@ -57,17 +57,17 @@ const FR_HOOD = (() => {
 })();
 function mergeVerts(g) { try { const u = g.clone(); u.deleteAttribute('normal'); const m = (BufferUtils.mergeVertices || (x => x))(u, 1e-4); m.computeVertexNormals(); return m; } catch { return g; } }
 const FR_MASK = (() => {
-  const g = new THREE.SphereGeometry(1, 48, 32, 0, Math.PI, 0, Math.PI); g.scale(.2 * FS, .24 * FS, .12 * FS);
+  const g = new THREE.SphereGeometry(1, 28, 20, 0, Math.PI, 0, Math.PI); g.scale(.2 * FS, .24 * FS, .12 * FS);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const xb = p.getX(i) / FS, zb = p.getY(i) / FS;
     p.setZ(i, p.getZ(i) + FS * (.025 * Math.exp(-((xb / .03) ** 2 + ((zb + .02) / .06) ** 2)) - .012 * Math.exp(-(((Math.abs(xb) - .07) / .04) ** 2 + ((zb - .03) / .03) ** 2)))); }
   g.computeVertexNormals(); return g;
 })();
-const FR_SLEEVE = new THREE.LatheGeometry([[.145, -.32], [.14, -.3], [.12, -.22], [.115, -.12], [.11, 0], [.0, .02]].map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 28);
+const FR_SLEEVE = new THREE.LatheGeometry([[.145, -.32], [.14, -.3], [.12, -.22], [.115, -.12], [.11, 0], [.0, .02]].map(([r, y]) => new THREE.Vector2(r * FS, y * FS)), 18);
 const fr = {
-  void: new THREE.SphereGeometry(.36 * FS, 24, 16), glove: new THREE.SphereGeometry(.065 * FS, 14, 10), thumb: new THREE.SphereGeometry(.03 * FS, 8, 6),
-  gcuff: new THREE.TorusGeometry(.07 * FS, .018 * FS, 6, 18), leg: new THREE.CylinderGeometry(.13 * FS, .13 * FS, .32 * FS, 14), boot: new THREE.SphereGeometry(.15 * FS, 16, 10),
-  belt: new THREE.TorusGeometry(.52 * FS, .022 * FS, 6, 48), knot: new THREE.CylinderGeometry(.016 * FS, .016 * FS, .22 * FS, 6), under: new THREE.CircleGeometry(.47 * FS, 32).rotateX(Math.PI / 2),
+  void: new THREE.SphereGeometry(.36 * FS, 14, 10), glove: new THREE.SphereGeometry(.065 * FS, 10, 8), thumb: new THREE.SphereGeometry(.03 * FS, 6, 5),
+  gcuff: new THREE.TorusGeometry(.07 * FS, .018 * FS, 5, 12), leg: new THREE.CylinderGeometry(.13 * FS, .13 * FS, .32 * FS, 10), boot: new THREE.SphereGeometry(.15 * FS, 12, 8),
+  belt: new THREE.TorusGeometry(.52 * FS, .022 * FS, 5, 32), knot: new THREE.CylinderGeometry(.016 * FS, .016 * FS, .22 * FS, 6), under: new THREE.CircleGeometry(.47 * FS, 32).rotateX(Math.PI / 2),
 };
 const gloveM = new THREE.MeshStandardMaterial({ color: '#0b0909', roughness: .45 });
 const ropeM = new THREE.MeshStandardMaterial({ color: '#3a2a1c', roughness: .9 });

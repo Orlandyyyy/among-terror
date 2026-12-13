@@ -258,7 +258,7 @@ function mergeStatic(root) {
     g.clearGroups(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     // por zonas: así la cámara y la sombra del farol solo dibujan lo que tienen cerca
     g.computeBoundingBox(); const bb = g.boundingBox, bc = bb.getCenter(new THREE.Vector3()), big = bb.max.x - bb.min.x > CELL * 1.5 || bb.max.z - bb.min.z > CELL * 1.5;
-    const k = mat.uuid + '|' + (big ? 'big' : Math.floor(bc.x / CELL) + ',' + Math.floor(bc.z / CELL));
+    const k = mat.uuid + '|' + (big ? 'big' : Math.floor(bc.x / CELL) + ',' + Math.floor(bc.z / CELL)) + (o.castShadow ? '|s' : '|n'); // lo que no da sombra va aparte
     if (!groups.has(k)) groups.set(k, { mat, cast: false, recv: true, geos: [] });
     const gr = groups.get(k); gr.cast ||= o.castShadow; gr.geos.push(g); return true;
   };

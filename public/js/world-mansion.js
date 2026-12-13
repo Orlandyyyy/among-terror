@@ -188,7 +188,7 @@ function pasillo() {
 
 export function dressMansion() {
   salon(); biblioteca(); invernadero(); bodega(); galeria(); estudio(); electrico(); cocina(); dormitorio(); capilla(); vestibulo(); comedor(); pasillo();
-  masCosas(); interactivos();
+  { const n0 = R.root.children.length; masCosas(); interactivos(); sinSombraPequenos(n0); }
   // sustos: figuras al fondo de los pasillos
   for (const [x, z] of [[20, 16], [48, 16], [20, 40], [48, 40], [9, 7], [59, 35], [18, 50]]) scareSpot(x, z);
   blood(9.5, 5, .8); blood(60, 37, .6, 1); blood(21, 30, .5);
@@ -337,3 +337,6 @@ function globeTex() {
   g.strokeStyle = 'rgba(40,20,10,.4)'; for (let x = 0; x < 256; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
   _globe = new THREE.CanvasTexture(c); _globe.colorSpace = THREE.SRGBColorSpace; return _globe;
 }
+
+// los objetos pequeños no dan sombra (la sombra del farol se dibuja 6 veces: así no hay lag)
+function sinSombraPequenos(from) { const kids = R.root.children.slice(from); kids.forEach(k => k.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = Math.max(o.scale.x, o.scale.y, o.scale.z); if (o.geometry.boundingSphere.radius * s < .6) o.castShadow = false; })); }
