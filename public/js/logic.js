@@ -245,17 +245,17 @@ export class GameRoom {
         this.mapVote.votes[id] = m.map; this.bcast({ t: 'mapvotes', counts: this.mapCounts(), n: Object.keys(this.mapVote.votes).length }); this.checkMapVotes(); break;
       case 'move': {
         if (typeof m.x !== 'number' || typeof m.z !== 'number' || !isFinite(m.x) || !isFinite(m.z) || this.state === 'meeting') return;
-        const dt = Math.min(2000, now - (p.moveT || 0)), d = Math.hypot(m.x - p.x, m.z - p.z);
+        const dt = Math.min(2500, now - (p.okT || p.moveT || 0)), d = Math.hypot(m.x - p.x, m.z - p.z); // tiempo desde el último movimiento aceptado: si la red se atasca y llegan varios juntos, no se corrige por error
         p.moveT = now; p.ry = +m.ry || 0; p.mv = m.mv ? 1 : 0; p.sn = m.sn ? 1 : 0;
         if (p.bot) { p.jump = false; p.x = m.x; p.z = m.z; return; }
         if (p.jump) {
           const pa = p.placedAt;
           // movimiento enviado antes de recibir la nueva posición (p. ej. desde el lobby): se ignora, sin castigo
           if (pa && Math.hypot(m.x - pa.x, m.z - pa.z) > 2.5) { if (now - pa.resend > 2500) { pa.resend = now; this.send(p, { t: 'pos', x: pa.x, z: pa.z }); } return; }
-          p.jump = false; p.placedAt = null; p.strikes = 0; p.x = m.x; p.z = m.z; return;
+          p.jump = false; p.placedAt = null; p.strikes = 0; p.x = m.x; p.z = m.z; p.okT = now; return;
         }
         // anti-trampas: velocidad máxima y atravesar paredes
-        const maxD = (p.dead ? 6 : 4.6) * (p.dragging ? .6 : 1) * (S.speed || 1) * 1.25 * dt / 1000 + .8;
+        const maxD = (p.dead ? 6 : 4.6) * (p.dragging ? .6 : 1) * (S.speed || 1) * 1.3 * dt / 1000 + 1.2;
         const wall = this.state === 'playing' && !p.dead && (crosses(p.x, p.z, m.x, m.z, wallSegs(map)) || [...this.lockedDoors].some(i => crosses(p.x, p.z, m.x, m.z, [doorSeg(map.DOORS[i])])));
         if (d > maxD || wall) {
           // se corrige la posición; nunca se expulsa por esto (con lag es normal que pase a veces)
@@ -263,7 +263,7 @@ export class GameRoom {
           if (++p.strikes > 40) { const i = [...this.players.keys()].indexOf(p.id), s = seat(Math.max(0, i), this.players.size, map); p.x = s.x; p.z = s.z; p.strikes = 0; this.placed(p); } // atascado: vuelve a su asiento
           this.send(p, { t: 'pos', x: p.x, z: p.z }); return;
         }
-        p.x = m.x; p.z = m.z;
+        p.x = m.x; p.z = m.z; p.okT = now;
         if (p.watching && dist(p, map.SECURITY) > 1.6) { p.watching = false; this.watchers.delete(p.id); this.bcastWatch(); }
         if (p.dragging) { const b = this.bodies.find(b => b.id === p.dragging); if (b) { const ax = p.x - Math.sin(p.ry) * .8, az = p.z - Math.cos(p.ry) * .8; let dx = ax - b.x, dz = az - b.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; b.x = ax - dx * 1.75; b.z = az - dz * 1.75; b.ry = Math.atan2(-dx, -dz); } } // el cuerpo va detrás como una cuerda
         if (this.state === 'playing' && !p.dead) for (const e of this.players.values()) { if (e === p || e.role !== 'engineer' || e.dead || !e.alarms?.length) continue; for (const a of e.alarms) if (dist(p, a) < 1.7 && now - a.t > 12000) { a.t = now; this.send(e, { t: 'alarm', x: a.x, z: a.z }); } }

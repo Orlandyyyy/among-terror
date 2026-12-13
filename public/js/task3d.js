@@ -20,7 +20,7 @@ function envMap() {
   const t = canvasTex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a2a20'); gr.addColorStop(.5, '#8a5a30'); gr.addColorStop(1, '#120a08'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (const [x, y, r] of [[60, 40, 22], [190, 50, 16], [128, 30, 10]]) { const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, '#fff2d0'); s.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); } });
   t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer()); ENV = pm.fromEquirectangular(t).texture; pm.dispose(); return ENV;
 }
-export function can3D() { try { renderer(); return true; } catch { return false; } }
+export function can3D() { try { renderer(); envMap(); return true; } catch { return false; } }
 
 // ---------------- texturas pequeñas ----------------
 const canvasTex = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };

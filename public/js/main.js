@@ -11,6 +11,7 @@ import { makeGuest, animate, setGhost, resetPose, disposeGuest, makeViewmodel, m
 import { initAudio, SFX, setMusic, setAmbience, stepAt, setListener, setVoice, voiceLevel, voices, AC, setVerb, SURF, scream, sfx1 } from './audio.js';
 import { V, getMic, onSignal, syncPeers, dropAll, dropPeer, applyTx, transmitting, myLevel } from './voice.js';
 import { openTask, closeTask, taskOpen } from './tasks.js';
+import { can3D } from './task3d.js';
 import { OnlineConn, LocalConn } from './net.js';
 import { createBotKit } from './bots.js';
 import { COLORS, KILL_STYLES } from './logic.js';
@@ -181,6 +182,9 @@ function verbKind(r, outside) {
 }
 // precarga shaders y texturas en la GPU para que no haya tirones la primera vez que se ve algo
 function warmUp() {
+  // los sustos y la cinemática crean personajes en plena partida: se compilan ahora para que no haya tirón luego
+  try { const g = makeGuest('#08080a', '', 0, { tag: false, lantern: false, keepHole: true }); g.eyes.forEach(e => e.visible = true); g.knife.visible = true; g.root.position.set(camera.position.x, 0, camera.position.z); renderer.compile(scene, camera); disposeGuest(g); } catch { }
+  setTimeout(() => { try { can3D(); } catch { } }, 2500); // el visor de las misiones 3D se prepara en segundo plano
   try { chunks.forEach(m => m.visible = true); renderer.compile(scene, camera);
     const seen = new Set(); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'metalnessMap', 'aoMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); renderer.initTexture(t); } } }); } catch { }
 }
