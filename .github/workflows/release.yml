@@ -13,11 +13,11 @@ jobs:
       - name: Unir archivos
         run: |
           mkdir out
-          cat parts/game.part* > out/AmongTerror-0.1.2-win64.zip
+          cat parts/game.part* > out/AmongTerror-0.1.3-win64.zip
           cat parts/lzip.part* > out/AmongLauncherSetup.zip
           sha256sum out/*
-      - name: Crear release v0.1.2
+      - name: Crear release v0.1.3
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete v0.1.2 -y -R ${{ github.repository }} || true
-          gh release create v0.1.2 out/AmongTerror-0.1.2-win64.zip out/AmongLauncherSetup.zip -R ${{ github.repository }} --target main --title "Among Terror v0.1.2" --notes-file notes.md --latest
+          gh release delete v0.1.3 -y -R ${{ github.repository }} || true
+          gh release create v0.1.3 out/AmongTerror-0.1.3-win64.zip out/AmongLauncherSetup.zip -R ${{ github.repository }} --target main --title "Among Terror v0.1.3" --notes-file notes.md --latest
