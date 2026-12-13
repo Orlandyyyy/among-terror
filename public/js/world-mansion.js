@@ -1,7 +1,8 @@
 // =====================================================================
 // Mapa 1: LA MANSIÓN
 // =====================================================================
-import { THREE, M, rnd, rep, R, mesh, box, rbox, cyl, sph, group, candle, light, addCol, painting, shelf, table, chair, armchair, rug, sconce, barrel, web, plant, bust, armor, clock, fireplace, anim, scare, blood } from './wcore.js';
+import { THREE, M, rnd, rep, R, mesh, box, rbox, cyl, sph, group, candle, light, addCol, painting, shelf, table, chair, armchair, rug, sconce, barrel, web, plant, bust, armor, clock, fireplace, anim, scare, blood, inter, bulb } from './wcore.js';
+import { SFX } from './audio.js';
 import { rugTex, portrait } from './gfx.js';
 import { MAP, seat } from './map.js';
 export function fuseBox(x, z, ry) { const g = group(x, z, ry); rbox(1, 1.2, .3, .04, new THREE.MeshStandardMaterial({ color: '#5a2a1a', metalness: .5, roughness: .5, emissive: '#200800' }), 0, 1.4, 0, { parent: g }); box(.6, .08, .05, new THREE.MeshStandardMaterial({ color: '#ffcc00', emissive: '#aa7700' }), 0, 1.9, .17, { parent: g, cast: false }); for (let i = 0; i < 4; i++) box(.08, .22, .06, M.steel, -.3 + i * .2, 1.35, .17, { parent: g, cast: false }); }
@@ -187,8 +188,155 @@ function pasillo() {
 
 export function dressMansion() {
   salon(); biblioteca(); invernadero(); bodega(); galeria(); estudio(); electrico(); cocina(); dormitorio(); capilla(); vestibulo(); comedor(); pasillo();
+  { const n0 = R.root.children.length; masCosas(); interactivos(); sinSombraPequenos(n0); }
   // sustos: figuras al fondo de los pasillos
   for (const [x, z] of [[20, 16], [48, 16], [20, 40], [48, 40], [9, 7], [59, 35], [18, 50]]) scareSpot(x, z);
   blood(9.5, 5, .8); blood(60, 37, .6, 1); blood(21, 30, .5);
 }
 const scareSpot = (x, z) => scare(x, z, 'figura');
+
+// =====================================================================
+// Más objetos en cada sala (que no se vean vacías)
+// =====================================================================
+const dyn = o => { o.userData.dynamic = true; return o; };
+function crate(x, z, s = 1, ry = 0) { const g = group(x, z, ry); rbox(.9 * s, .8 * s, .9 * s, .03, M.lightWood, 0, .4 * s, 0, { parent: g }); for (const y of [.15, .65]) box(.92 * s, .06 * s, .92 * s, M.darkWood, 0, y * s, 0, { parent: g, cast: false }); addCol(x - .45 * s, z - .45 * s, x + .45 * s, z + .45 * s); return g; }
+function sack(x, z) { const s = sph(.32, new THREE.MeshStandardMaterial({ color: '#8a7550', roughness: 1 }), x, .25, z); s.scale.set(1, .75, .85); }
+function vase(x, y, z, h = .5, mat = M.porcelain) { cyl(.1 * h * 2, .16 * h * 2, h, mat, x, y + h / 2, z, 16); cyl(.08 * h * 2, .1 * h * 2, .08, mat, x, y + h + .04, z, 16); }
+function sideTable(x, z, ry = 0) { const g = group(x, z, ry); rbox(.7, .06, .5, .02, M.darkWood, 0, .78, 0, { parent: g }); for (const [a, b] of [[-.3, -.2], [.3, -.2], [-.3, .2], [.3, .2]]) box(.04, .78, .04, M.darkWood, a, .39, b, { parent: g }); addCol(x - .38, z - .3, x + .38, z + .3); return g; }
+function bookStack(x, y, z, n = 5) { for (let i = 0; i < n; i++) { const b = box(.36, .07, .26, new THREE.MeshStandardMaterial({ color: `hsl(${rnd(0, 360)},35%,${rnd(14, 26)}%)`, roughness: .8 }), x + rnd(-.03, .03), y + .035 + i * .07, z + rnd(-.03, .03), { cast: false }); b.rotation.y = rnd(-.4, .4); } }
+function hangLamp(x, z, color = '#ffb060', y = 2.7) { cyl(.01, .01, R.H - y, M.iron, x, (R.H + y) / 2, z, 4, { cast: false }); cyl(.05, .22, .18, M.iron, x, y, z, 12); bulb(x, y - .08, z, color, .3); }
+function candleStand(x, z, h = 1.3) { cyl(.04, .05, h, M.iron, x, h / 2, z, 8); cyl(.2, .22, .04, M.iron, x, .02, z, 12); cyl(.1, .06, .05, M.iron, x, h, z, 10); candle(x, h + .02, z, .25); }
+function dollM() { return { body: new THREE.MeshStandardMaterial({ color: '#e8e0d0', roughness: .5 }), dress: new THREE.MeshStandardMaterial({ color: '#5a1020', roughness: .8 }) }; }
+function doll(x, y, z, ry = 0) { const m = dollM(), g = group(x, z, ry); g.position.y = y; const d = cyl(.07, .14, .26, m.dress, 0, .13, 0, 12, { parent: g }); const h = sph(.08, m.body, 0, .33, 0, { parent: g }); box(.02, .02, .01, M.black, -.03, .34, .075, { parent: g, cast: false }); box(.02, .02, .01, M.black, .03, .34, .075, { parent: g, cast: false }); return g; }
+
+function masCosas() {
+  // BODEGA: cajas apiladas, sacos, mesa con botellas, lámpara colgante
+  crate(16.4, 2.2); crate(16.4, 3.3, .8, .3); rbox(.7, .6, .7, .03, M.lightWood, 16.4, 1.1, 2.2);
+  sack(15, 2); sack(14.4, 2.6); sack(5.2, 12.8);
+  table(5, 9.5, 2, 1, .8, M.darkWood); for (let i = 0; i < 5; i++) cyl(.04, .045, .32, M.bottle, 4.4 + i * .3, .98, 9.5 + rnd(-.2, .2), 8); candle(5.8, .84, 9.2, .15);
+  hangLamp(5, 5); hangLamp(13, 6); light(5, 2.5, 5, '#ff9a50', 6, 8, .2, 'bodega');
+  web(9, 13.5, Math.PI, 3);
+  // GALERÍA: cordones de terciopelo, armaduras, jarrones en pedestal
+  for (const x of [20.5, 31.5]) for (const z of [3, 12]) { cyl(.04, .05, .95, M.gold, x, .48, z, 8); sph(.06, M.gold, x, .98, z); }
+  for (const z of [3, 12]) { const r = cyl(.025, .025, 11, M.velvetRed, 26, .85, z, 6); r.rotation.z = Math.PI / 2; }
+  armor(19.2, 1.2, Math.PI / 4); armor(32.8, 1.2, -Math.PI / 4);
+  rbox(.6, 1.1, .6, .03, M.marble, 19.2, .55, 12.8); vase(19.2, 1.1, 12.8, .55);
+  hangLamp(22, 7, '#ffd29a'); hangLamp(30, 7, '#ffd29a');
+  // ESTUDIO: mesa de ajedrez, globo, montones de libros, máquina de escribir
+  table(39.5, 10.5, 1, 1, .7, M.darkWood); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) box(.11, .005, .11, (i + j) % 2 ? M.black : M.ivory, 39.5 - .385 + i * .11, .745, 10.5 - .385 + j * .11, { cast: false });
+  for (let i = 0; i < 6; i++) cyl(.025, .035, .09, i % 2 ? M.black : M.ivory, 39.2 + i * .1, .79, 10.2 + (i % 3) * .3, 8);
+  chair(39.5, 11.5, Math.PI); chair(39.5, 9.5, 0);
+  bookStack(35, 1.2, 1.4, 7); bookStack(44.6, 1.2, 1.2, 4); bookStack(35.6, 0, 13.3, 6);
+  rbox(.45, .18, .35, .03, M.black, 42.6, .95, 4.8); for (let i = 0; i < 9; i++) cyl(.02, .02, .02, M.ivory, 42.45 + (i % 3) * .08, 1.05, 4.75 + Math.floor(i / 3) * .06, 6);
+  painting(42, .18, 0, 1.8, 1.1, 2.2, 22);
+  // ELÉCTRICO: escalera, caja de herramientas, manómetros, bombillas
+  const lad = group(64.6, 13.55, Math.PI); for (const s of [-1, 1]) { const r = box(.05, 3, .05, M.lightWood, s * .22, 1.5, 0, { parent: lad }); } for (let i = 0; i < 9; i++) box(.44, .04, .04, M.lightWood, 0, .3 + i * .32, 0, { parent: lad }); lad.rotation.x = -.12;
+  rbox(.6, .3, .3, .03, new THREE.MeshStandardMaterial({ color: '#8a1a10', metalness: .4, roughness: .5 }), 58.5, .15, 12.9); addCol(58.2, 12.7, 58.8, 13.1);
+  for (const x of [52.5, 54.1, 55.7, 57.3]) { const g = cyl(.12, .12, .05, M.steel, x, 2.55, .28, 16); g.rotation.x = Math.PI / 2; }
+  for (const z of [5, 9]) { const p = cyl(.06, .06, 2.4, M.copper, 67.85, 1.6, z, 8); }
+  hangLamp(55, 7, '#cfe6ff'); hangLamp(62, 9, '#cfe6ff');
+  // BIBLIOTECA: escalera de biblioteca, libros por el suelo, lámpara de lectura
+  const lb = group(1.15, 17.5, Math.PI / 2); for (const s of [-1, 1]) box(.05, 3.2, .05, M.darkWood, s * .25, 1.6, 0, { parent: lb }); for (let i = 0; i < 9; i++) box(.5, .04, .05, M.darkWood, 0, .35 + i * .33, 0, { parent: lb }); lb.rotation.x = .18;
+  bookStack(13, 0, 27.3, 6); bookStack(16.8, 0, 25, 4); bookStack(2, 0, 14.9, 5);
+  for (let i = 0; i < 4; i++) { const b = box(.3, .05, .22, M.velvetRed, 7 + rnd(-1, 1), .025, 25.5 + rnd(-.5, .5), { cast: false }); b.rotation.y = rnd(0, 3); }
+  cyl(.02, .025, 1.5, M.gold, 15.7, .75, 21, 8); cyl(.18, .26, .26, new THREE.MeshStandardMaterial({ color: '#2a4a2a', emissive: '#1a3a10', emissiveIntensity: .6 }), 15.7, 1.55, 21, 16); light(15.7, 1.4, 21, '#ffd28a', 4, 5, .05, 'biblioteca');
+  // INVERNADERO: carretilla, macetas colgantes, herramientas
+  const wb = group(15.2, 40.6, .6); cyl(.18, .18, .06, M.iron, 0, .18, .55, 12, { parent: wb }).rotation.z = Math.PI / 2; rbox(.6, .3, .8, .05, M.iron, 0, .45, 0, { parent: wb }); for (const s of [-1, 1]) box(.04, .04, .9, M.lightWood, s * .22, .5, -.6, { parent: wb }); addCol(14.7, 40, 15.7, 41.3);
+  for (const [x, z] of [[4, 30], [9, 30], [14, 30], [4, 40.5]]) { cyl(.005, .005, 1.2, M.iron, x, R.H - .6, z, 4, { cast: false }); cyl(.16, .12, .2, M.clay, x, R.H - 1.3, z, 10); for (let i = 0; i < 5; i++) { const l = sph(.09, M.leaf, x + rnd(-.15, .15), R.H - 1.45 - rnd(0, .4), z + rnd(-.15, .15)); l.scale.y = 2; } }
+  for (let i = 0; i < 3; i++) { const t = box(.04, 1.1, .04, M.lightWood, 1 + i * .25, .55, 41.7); t.rotation.z = .15; }
+  // COCINA: sacos de harina, ganchos con carne, tabla con cuchillo
+  sack(54.5, 27.3); sack(55.3, 27.4); sack(54.9, 26.8);
+  for (let i = 0; i < 3; i++) { const x = 64 + i * .9; cyl(.006, .006, .8, M.iron, x, R.H - .4, 26.5, 4, { cast: false }); const m = sph(.2, new THREE.MeshStandardMaterial({ color: '#6a1a18', roughness: .5 }), x, R.H - 1.05, 26.5); m.scale.set(.8, 1.6, .6); }
+  box(.6, .05, .4, M.lightWood, 59.6, .95, 21.3, { cast: false }); const kn = box(.03, .01, .3, M.steel, 59.7, .985, 21.3, { cast: false }); kn.rotation.y = .4; blood(59.4, 21.6, .3);
+  hangLamp(54, 21, '#ffd59a'); hangLamp(63, 21, '#ffd59a');
+  // DORMITORIO: baúl, muñeca en la mecedora, cuna, alfombra, cuadros
+  rbox(1.6, .55, .7, .05, M.darkWood, 62, .28, 39.3); box(1.62, .04, .72, M.gold, 62, .5, 39.3, { cast: false }); addCol(61.2, 38.95, 62.8, 39.65);
+  doll(56, .5, 31, .5);
+  const crib = group(66.8, 40.6, -Math.PI / 2); box(1.2, .05, .7, M.lightWood, 0, .45, 0, { parent: crib }); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) box(.03, .6, .03, M.lightWood, -.55 + i * .137, .75, s * .33, { parent: crib }); for (const s of [-1, 1]) box(1.2, .04, .04, M.lightWood, 0, 1.05, s * .33, { parent: crib }); addCol(66.4, 39.9, 67.3, 41.3);
+  painting(67.85, 36.5, -Math.PI / 2, .9, 1.1, 2, 31); painting(50.15, 38, Math.PI / 2, .9, 1.1, 2, 32);
+  // CAPILLA: candelabros de pie, estatua, cojines
+  for (const [x, z] of [[11, 46], [25, 46], [11, 51], [25, 51]]) candleStand(x, z);
+  const sta = group(24.5, 57, -Math.PI / 4); rbox(.7, .9, .7, .03, M.marble, 0, .45, 0, { parent: sta }); cyl(.2, .3, 1.2, M.marble, 0, 1.5, 0, 16, { parent: sta }); sph(.17, M.marble, 0, 2.25, 0, { parent: sta }); addCol(24.1, 56.6, 24.9, 57.4);
+  for (const z of [46, 48.4, 50.8, 53.2]) for (const x of [14, 22]) { const c = rbox(.35, .08, .25, .03, M.velvetRed, x + rnd(-1.5, 1.5), .04, z + .55); }
+  // VESTÍBULO: paragüero, mesitas con jarrones, bancos, lámparas
+  cyl(.15, .15, .6, M.iron, 41.3, .3, 56.8, 12); for (let i = 0; i < 3; i++) { const u = cyl(.02, .02, .95, M.black, 41.3 + rnd(-.06, .06), .6, 56.8 + rnd(-.06, .06), 6); u.rotation.z = rnd(-.15, .15); }
+  sideTable(28, 43, 0); vase(28, .8, 43, .4); sideTable(31.2, 43, 0); candle(31.2, .82, 43, .2);
+  rbox(1.6, .45, .5, .05, M.velvetRed, 27, .3, 52.5); addCol(26.2, 52.2, 27.8, 52.8);
+  hangLamp(30, 47, '#ffcf8a'); hangLamp(38, 47, '#ffcf8a');
+  // COMEDOR: sillas en la cabecera, aparador con botellas, chimenea, cuadros, gramófono
+  chair(45.2, 50, Math.PI / 2); chair(54.8, 50, -Math.PI / 2);
+  for (let i = 0; i < 4; i++) cyl(.04, .045, .32, M.bottle, 57.1, 2.38, 48.7 + i * .35, 8);
+  fireplace(50, 57.65, Math.PI);
+  painting(42.15, 45, Math.PI / 2, 1, 1.3, 2.1, 41); painting(57.85, 45, -Math.PI / 2, 1, 1.3, 2.1, 42);
+  for (let k = 0; k < 4; k++) { const x = 47 + k * 2; cyl(.04, .05, .16, new THREE.MeshPhysicalMaterial({ color: '#4a0008', roughness: .1, clearcoat: 1 }), x, 1, 49.5, 10); }
+  // PASILLO: bancos, plantas, jarrones, relojes
+  for (const [x, z, r] of [[26, 14.6, 0], [42, 14.6, 0], [30, 41.4, Math.PI], [38, 41.4, Math.PI]]) { const g = group(x, z, r); rbox(1.4, .1, .4, .03, M.velvetRed, 0, .45, 0, { parent: g }); for (const s of [-1, 1]) box(.06, .45, .4, M.darkWood, s * .65, .22, 0, { parent: g }); }
+  for (const [x, z] of [[18.8, 17.2], [49.2, 17.2], [18.8, 38.8], [49.2, 38.8]]) plant(x, z, 1.2);
+  for (const [x, z] of [[18.6, 33], [49.4, 23]]) { rbox(.4, 1, .4, .03, M.marble, x, .5, z); vase(x, 1, z, .45); addCol(x - .22, z - .22, x + .22, z + .22); }
+  blood(33, 16.2, .4, 1); blood(21, 22, .35);
+}
+
+// =====================================================================
+// Cosas con las que puedes interactuar (botón de usar)
+// =====================================================================
+function interactivos() {
+  // Bodega: el grifo del barril suelta vino… o algo más espeso
+  { const x = 8.5, z = 7.25; const tap = cyl(.03, .03, .2, M.brass || M.gold, x, .55, z + .55, 8); tap.rotation.x = Math.PI / 2;
+    const stream = dyn(cyl(.012, .012, .5, new THREE.MeshStandardMaterial({ color: '#3a0005', roughness: .1 }), x, .28, z + .66, 6)); stream.visible = false;
+    const pool = dyn(cyl(.4, .4, .005, new THREE.MeshStandardMaterial({ color: '#2a0004', roughness: .05, metalness: .2 }), x, .005, z + .7, 20)); pool.scale.setScalar(.01);
+    let until = 0; anim((t, dt) => { const on = performance.now() < until; stream.visible = on; if (on) pool.scale.setScalar(Math.min(1, pool.scale.x + (dt || .016) * .25)); });
+    inter(x, z + .8, 'Abrir el grifo del barril', () => { until = performance.now() + 3500; SFX.creak({ x, y: .5, z }); }); }
+  // Galería: el busto gira la cabeza hacia ti
+  { const x = 30, z = 10; const head = dyn(sph(.27, M.marble, x, 1.52, z)); head.scale.set(.9, 1.15, .9); const nose = dyn(box(.05, .1, .08, M.marble, 0, 0, 0)); R.root.remove(nose); head.add(nose); nose.position.set(0, 0, .26);
+    let look = 0, back = 0; anim(() => { const n = performance.now(); const want = n < back ? look : 0; head.rotation.y += (want - head.rotation.y) * .04; });
+    inter(x, z, 'Mirar el busto', () => { const me = window.__AT?.G?.me; look = me ? Math.atan2(me.x - x, me.z - z) : Math.PI; back = performance.now() + 5000; setTimeout(() => SFX.creak({ x, y: 1.5, z }), 300); }); }
+  // Estudio: girar el globo terráqueo
+  { const x = 48.6, z = 2.4; cyl(.05, .22, .9, M.darkWood, x, .45, z, 10); const ring = new THREE.Mesh(new THREE.TorusGeometry(.42, .02, 6, 32), M.gold); ring.position.set(x, 1.3, z); ring.rotation.y = Math.PI / 2; R.root.add(ring);
+    const gl = dyn(mesh(new THREE.SphereGeometry(.38, 24, 16), new THREE.MeshStandardMaterial({ map: globeTex(), roughness: .5 }), x, 1.3, z)); gl.rotation.z = .4; addCol(x - .4, z - .4, x + .4, z + .4);
+    let v = .05; anim((t, dt) => { gl.rotation.y += v * (dt || .016); v = Math.max(.05, v * .985); });
+    inter(x, z, 'Girar el globo', () => { v = 9; SFX.type(); }); }
+  // Cuarto eléctrico: la palanca hace parpadear las bombillas
+  { const x = 67.8, z = 6.8; rbox(.15, .5, .4, .02, M.iron, x, 1.3, z); const lev = dyn(group(x - .1, z)); lev.position.y = 1.3; box(.04, .4, .04, M.steel, 0, .2, 0, { parent: lev }); sph(.05, new THREE.MeshStandardMaterial({ color: '#c01010' }), 0, .4, 0, { parent: lev }); lev.rotation.z = .6;
+    const bulbs = []; for (const [bx, bz] of [[57, 3], [62, 5], [57, 11]]) { const b = dyn(sph(.08, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#cfe6ff', emissiveIntensity: 2 }), bx, 2.9, bz)); bulbs.push(b); }
+    let until = 0; anim(t => { const on = performance.now() < until; lev.rotation.z += ((on ? -.6 : .6) - lev.rotation.z) * .2; bulbs.forEach((b, i) => b.material.emissiveIntensity = on ? (Math.sin(t * 40 + i * 3) > .2 ? 2.5 : 0) : 2); });
+    inter(x - .5, z, 'Bajar la palanca', () => { until = performance.now() + 2500; SFX.buzz(); }); }
+  // Biblioteca: sacar un libro… y algo susurra
+  { const x = 14.6, z = 15.2; const bk = dyn(box(.07, .38, .3, new THREE.MeshStandardMaterial({ color: '#4a0a10', roughness: .7 }), x - .6, 1.55, 14.85)); let t0 = 0;
+    anim(() => { if (!t0) return; const e = (performance.now() - t0) / 1000; if (e < .5) bk.position.z = 14.85 + e * .8; else if (e < 1.1) { bk.position.y = Math.max(.05, 1.55 - (e - .5) ** 2 * 12); bk.rotation.x = Math.min(1.5, (e - .5) * 4); } else if (e > 12) { t0 = 0; bk.position.set(x - .6, 1.55, 14.85); bk.rotation.x = 0; } });
+    inter(x - .6, z, 'Sacar un libro', () => { if (t0) return; t0 = performance.now(); setTimeout(() => SFX.whisper({ x: x - 3, y: 1.5, z: z + 3 }), 1200); }); }
+  // Invernadero: abrir la fuente
+  { const x = 11, z = 34; const jet = dyn(cyl(.02, .06, .7, new THREE.MeshStandardMaterial({ color: '#9fd0ff', transparent: true, opacity: .55, roughness: 0 }), x, 1.85, z, 8)); jet.visible = false;
+    let on = false; anim(t => { jet.visible = on; if (on) jet.scale.y = .9 + Math.sin(t * 20) * .1; });
+    inter(x, z, 'Abrir la fuente', () => { on = !on; SFX.puff(); }); }
+  // Cocina: las sartenes colgantes chocan entre sí
+  { const x = 63.5, z = 18.5, pans = []; box(2.2, .04, .04, M.iron, x, 2.75, z, { cast: false });
+    for (let i = 0; i < 4; i++) { const g = dyn(group(x - .8 + i * .55, z)); g.position.y = 2.72; cyl(.008, .008, .3, M.iron, 0, -.15, 0, 4, { parent: g }); const p = cyl(.18, .15, .06, M.copper, 0, -.38, 0, 16, { parent: g }); p.rotation.x = Math.PI / 2; pans.push(g); }
+    let amp = 0; anim(t => { amp *= .985; pans.forEach((p, i) => p.rotation.z = Math.sin(t * 7 + i * 1.3) * amp); });
+    inter(x, z + .5, 'Golpear las sartenes', () => { amp = .6; for (let i = 0; i < 3; i++) setTimeout(() => SFX.note(90 + Math.random() * 6), i * 160); }); }
+  // Dormitorio: caja de música con bailarina
+  { const x = 64.5, z = 34.5; rbox(.32, .14, .24, .02, new THREE.MeshStandardMaterial({ color: '#5a1a2a', roughness: .4 }), x, .78, z); const lid = dyn(group(x, z - .12)); lid.position.y = .85; rbox(.32, .03, .24, .01, new THREE.MeshStandardMaterial({ color: '#5a1a2a', roughness: .4 }), 0, 0, .12, { parent: lid });
+    const bal = dyn(group(x, z)); bal.position.y = .85; cyl(.005, .005, .08, M.gold, 0, .04, 0, 4, { parent: bal }); cyl(.035, .005, .05, new THREE.MeshStandardMaterial({ color: '#f0d0e0' }), 0, .1, 0, 10, { parent: bal }); sph(.018, M.porcelain, 0, .145, 0, { parent: bal }); bal.visible = false;
+    let until = 0; anim((t, dt) => { const on = performance.now() < until; lid.rotation.x += ((on ? -1.7 : 0) - lid.rotation.x) * .1; bal.visible = on; if (on) bal.rotation.y += (dt || .016) * 3; });
+    inter(x, z, 'Abrir la caja de música', () => { until = performance.now() + 4500; SFX.music({ x, y: .9, z }); }); }
+  // Capilla: la campanilla del altar
+  { const x = 20.8, z = 56.7; const b = dyn(mesh(new THREE.SphereGeometry(.07, 14, 10, 0, 6.3, 0, 1.9), M.gold, x, 1.32, z)); cyl(.01, .01, .1, M.darkWood, x, 1.42, z, 6);
+    let amp = 0; anim(t => { amp *= .96; b.rotation.z = Math.sin(t * 25) * amp; });
+    inter(x, z - .8, 'Tocar la campanilla', () => { amp = .5; [88, 88, 91].forEach((n, i) => setTimeout(() => SFX.note(n), i * 220)); }); }
+  // Vestíbulo: llamar a la puerta principal… y alguien responde desde fuera
+  inter(34, 56.9, 'Llamar a la puerta', () => { SFX.knock({ x: 34, y: 1.5, z: 57.6 }); setTimeout(() => SFX.knock({ x: 34, y: 1.5, z: 59.5 }), 2200); }, 1.9);
+  // Comedor: gramófono
+  { const x = 43.3, z = 56.8; rbox(.5, .7, .5, .03, M.darkWood, x, .35, z); addCol(x - .28, z - .28, x + .28, z + .28); const disc = dyn(cyl(.2, .2, .01, M.black, x, .72, z, 24));
+    const horn = new THREE.Mesh(new THREE.CylinderGeometry(.32, .03, .55, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#b08a3a', metalness: .9, roughness: .3, side: THREE.DoubleSide })); horn.position.set(x + .15, 1.05, z - .1); horn.rotation.set(-.9, 0, -.5); R.root.add(horn);
+    let until = 0; anim((t, dt) => { if (performance.now() < until) disc.rotation.y += (dt || .016) * 4; });
+    inter(x, z, 'Poner el gramófono', () => { until = performance.now() + 4000; SFX.music({ x, y: 1, z }); }); }
+}
+let _globe = null;
+function globeTex() {
+  if (_globe) return _globe; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#7a6a3a'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#3a4a2a'; for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(rnd(0, 256), rnd(20, 108), rnd(10, 34), rnd(6, 20), rnd(0, 3), 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(40,20,10,.4)'; for (let x = 0; x < 256; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+  _globe = new THREE.CanvasTexture(c); _globe.colorSpace = THREE.SRGBColorSpace; return _globe;
+}
+
+// los objetos pequeños no dan sombra (la sombra del farol se dibuja 6 veces: así no hay lag)
+function sinSombraPequenos(from) { const kids = R.root.children.slice(from); kids.forEach(k => k.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = Math.max(o.scale.x, o.scale.y, o.scale.z); if (o.geometry.boundingSphere.radius * s < .6) o.castShadow = false; })); }

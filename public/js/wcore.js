@@ -8,7 +8,9 @@ import { WALL_H_DEFAULT } from './const.js';
 
 // R.root = grupo donde se agrega todo · R.owner = 'map' o 'lobby' (para poder borrar el mapa)
 export const R = { root: scene, owner: 'map', H: WALL_H_DEFAULT };
-export const colliders = [], anchors = [], flames = [], fires = [], animated = [], wallBoxes = [], segs = [], lockPanels = [], scarePts = [], ambSpots = [];
+export const colliders = [], anchors = [], flames = [], fires = [], animated = [], wallBoxes = [], segs = [], lockPanels = [], scarePts = [], ambSpots = [], interactables = [];
+// objetos con los que se puede interactuar (tecla de usar): solo se ven/oyen en tu pantalla
+export const inter = (x, z, label, fn, r = 1.7) => interactables.push(tag({ x, z, label, fn, r, cd: 0 }));
 export const tag = o => (o.owner = R.owner, o);
 export const addCol = (x0, z0, x1, z1) => { const c = tag({ x0, z0, x1, z1 }); colliders.push(c); return c; };
 export function mesh(g, mat, x, y, z, { cast = true, recv = true, parent = R.root } = {}) { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = recv; parent.add(o); return o; }

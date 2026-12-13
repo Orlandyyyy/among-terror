@@ -43,7 +43,7 @@ export class GameRoom {
   clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; }
   info() { this.bcast({ t: 'room', code: this.code, host: this.host, state: this.state, settings: this.settings, players: [...this.players.values()].map(p => this.pub(p)) }); }
   freeColor(want, self) { const used = new Set([...this.players.values()].filter(p => p !== self).map(p => p.color)); return COLORS.includes(want) && !used.has(want) ? want : COLORS.find(c => !used.has(c)); }
-  lobbySpot(p) { p.x = LOBBY.spawn.x + (Math.random() - .5) * 6; p.z = LOBBY.spawn.z + (Math.random() - .5) * 3; p.ry = Math.PI; p.jump = true; }
+  lobbySpot(p) { p.x = LOBBY.spawn.x + (Math.random() - .5) * 6; p.z = LOBBY.spawn.z + (Math.random() - .5) * 3; p.ry = Math.PI; this.placed(p); }
   get humans() { return [...this.players.values()].filter(p => !p.bot && !p.offline).length; }
 
   // ---------- jugadores ----------
@@ -76,7 +76,7 @@ export class GameRoom {
   }
   rejoin(tok, send) {
     const p = [...this.players.values()].find(q => q.token === tok); if (!p) return null;
-    clearTimeout(p.offTimer); p.offline = false; p.send = send; p.jump = true;
+    clearTimeout(p.offTimer); p.offline = false; p.send = send; p.jump = true; p.placedAt = null; // al volver acepta su posición
     this.send(p, this.snapshot(p)); this.bcast({ t: 'online', id: p.id, name: p.name }); this.info(); return p;
   }
   snapshot(p) {
@@ -133,7 +133,9 @@ export class GameRoom {
     this.batts = spots.slice(0, n).map((s, i) => ({ id: i, x: s.x, z: s.z, taken: false })); this.battFree = spots.slice(n);
   }
   battList() { return (this.batts || []).filter(b => !b.taken).map(b => ({ id: b.id, x: b.x, z: b.z })); }
-  placeAtSeats() { const ps = [...this.players.values()]; ps.forEach((p, i) => { const s = seat(i, ps.length, this.map); p.x = s.x; p.z = s.z; p.ry = s.ry; p.jump = true; }); }
+  placeAtSeats() { const ps = [...this.players.values()]; ps.forEach((p, i) => { const s = seat(i, ps.length, this.map); p.x = s.x; p.z = s.z; p.ry = s.ry; this.placed(p); }); }
+  // el servidor colocó al jugador: hasta que su juego no confirme estar ahí, se ignoran los movimientos viejos que aún vienen de camino
+  placed(p) { p.jump = true; p.placedAt = { x: p.x, z: p.z, t: this.now(), resend: this.now() }; }
   totals() { let done = 0, total = 0; this.players.forEach(p => { if (p.role && p.role !== 'impostor') { total += p.tasks.length; done += p.done.size; } }); return { done, total }; }
   progress() { this.bcast({ t: 'progress', ...this.totals() }); }
   checkWin(forced) {
@@ -225,7 +227,7 @@ export class GameRoom {
     const p = this.players.get(id); if (!p || !m || p.offline) return;
     const S = this.settings, now = this.now(), map = this.map;
     // límite de mensajes por segundo (anti-spam / anti-hack)
-    if (!p.bot) { if (now - (p.rateT || 0) > 1000) { p.rateT = now; p.rate = 0; } if (++p.rate > 90) { if (p.rate > 240) p.kick?.('Demasiados mensajes.'); return; } }
+    if (!p.bot) { if (now - (p.rateT || 0) > 1000) { p.rateT = now; p.rate = 0; } if (++p.rate > 90) { if (p.rate > 600) p.kick?.('Demasiados mensajes.'); return; } }
     switch (m.t) {
       case 'color': if (this.state === 'lobby') { p.color = this.freeColor(m.color, p); if (m.mask != null) p.mask = (m.mask | 0) % 6; if (m.cos) p.cos = sanitizeCos(m.cos); this.info(); } break;
       case 'name': if (this.state === 'lobby') { p.name = clean(m.name, 14) || p.name; this.info(); } break;
@@ -243,14 +245,25 @@ export class GameRoom {
         this.mapVote.votes[id] = m.map; this.bcast({ t: 'mapvotes', counts: this.mapCounts(), n: Object.keys(this.mapVote.votes).length }); this.checkMapVotes(); break;
       case 'move': {
         if (typeof m.x !== 'number' || typeof m.z !== 'number' || !isFinite(m.x) || !isFinite(m.z) || this.state === 'meeting') return;
-        const dt = Math.min(2000, now - (p.moveT || 0)), d = Math.hypot(m.x - p.x, m.z - p.z);
+        const dt = Math.min(2500, now - (p.okT || p.moveT || 0)), d = Math.hypot(m.x - p.x, m.z - p.z); // tiempo desde el último movimiento aceptado: si la red se atasca y llegan varios juntos, no se corrige por error
         p.moveT = now; p.ry = +m.ry || 0; p.mv = m.mv ? 1 : 0; p.sn = m.sn ? 1 : 0;
-        if (p.jump || p.bot) { p.jump = false; p.x = m.x; p.z = m.z; return; }
+        if (p.bot) { p.jump = false; p.x = m.x; p.z = m.z; return; }
+        if (p.jump) {
+          const pa = p.placedAt;
+          // movimiento enviado antes de recibir la nueva posición (p. ej. desde el lobby): se ignora, sin castigo
+          if (pa && Math.hypot(m.x - pa.x, m.z - pa.z) > 2.5) { if (now - pa.resend > 2500) { pa.resend = now; this.send(p, { t: 'pos', x: pa.x, z: pa.z }); } return; }
+          p.jump = false; p.placedAt = null; p.strikes = 0; p.x = m.x; p.z = m.z; p.okT = now; return;
+        }
         // anti-trampas: velocidad máxima y atravesar paredes
-        const maxD = (p.dead ? 6 : 4.6) * (p.dragging ? .6 : 1) * (S.speed || 1) * 1.25 * dt / 1000 + .8;
+        const maxD = (p.dead ? 6 : 4.6) * (p.dragging ? .6 : 1) * (S.speed || 1) * 1.3 * dt / 1000 + 1.2;
         const wall = this.state === 'playing' && !p.dead && (crosses(p.x, p.z, m.x, m.z, wallSegs(map)) || [...this.lockedDoors].some(i => crosses(p.x, p.z, m.x, m.z, [doorSeg(map.DOORS[i])])));
-        if (d > maxD || wall) { p.strikes = (p.strikes || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z }); if (p.strikes > 400) p.kick?.('Movimiento no válido.'); return; }
-        p.x = m.x; p.z = m.z;
+        if (d > maxD || wall) {
+          // se corrige la posición; nunca se expulsa por esto (con lag es normal que pase a veces)
+          if (now - (p.strikeT || 0) > 5000) { p.strikeT = now; p.strikes = 0; }
+          if (++p.strikes > 40) { const i = [...this.players.keys()].indexOf(p.id), s = seat(Math.max(0, i), this.players.size, map); p.x = s.x; p.z = s.z; p.strikes = 0; this.placed(p); } // atascado: vuelve a su asiento
+          this.send(p, { t: 'pos', x: p.x, z: p.z }); return;
+        }
+        p.x = m.x; p.z = m.z; p.okT = now;
         if (p.watching && dist(p, map.SECURITY) > 1.6) { p.watching = false; this.watchers.delete(p.id); this.bcastWatch(); }
         if (p.dragging) { const b = this.bodies.find(b => b.id === p.dragging); if (b) { const ax = p.x - Math.sin(p.ry) * .8, az = p.z - Math.cos(p.ry) * .8; let dx = ax - b.x, dz = az - b.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; b.x = ax - dx * 1.75; b.z = az - dz * 1.75; b.ry = Math.atan2(-dx, -dz); } } // el cuerpo va detrás como una cuerda
         if (this.state === 'playing' && !p.dead) for (const e of this.players.values()) { if (e === p || e.role !== 'engineer' || e.dead || !e.alarms?.length) continue; for (const a of e.alarms) if (dist(p, a) < 1.7 && now - a.t > 12000) { a.t = now; this.send(e, { t: 'alarm', x: a.x, z: a.z }); } }
@@ -260,7 +273,7 @@ export class GameRoom {
       case 'vent': {
         if (this.state !== 'playing' || p.role !== 'impostor' || p.dead) return;
         const from = map.VENTS[m.from], to = map.VENTS[m.to]; if (!from || !to || from.g !== to.g || dist(p, from) > 2.2 || p.dragging) return;
-        p.x = to.x; p.z = to.z; p.jump = true; this.send(p, { t: 'pos', x: to.x, z: to.z }); break;
+        p.x = to.x; p.z = to.z; this.placed(p); this.send(p, { t: 'pos', x: to.x, z: to.z }); break;
       }
       case 'task': {
         const t = map.TASKS[m.id];
@@ -354,7 +367,7 @@ export class GameRoom {
       case 'revive': { // doctor: revive a su protegido (una vez)
         if (this.state !== 'playing' || p.role !== 'doctor' || p.dead || p.revived || !p.protect) return;
         const b = this.bodies.find(b => b.id === p.protect), v = this.players.get(p.protect); if (!b || !v || v.ejected || dist(b, p) > 3.5) return;
-        p.revived = true; v.dead = false; this.bodies = this.bodies.filter(x => x !== b); v.x = b.x; v.z = b.z; v.jump = true;
+        p.revived = true; v.dead = false; this.bodies = this.bodies.filter(x => x !== b); v.x = b.x; v.z = b.z; this.placed(v);
         this.bcast({ t: 'revived', id: v.id, by: p.id, x: b.x, z: b.z }); break;
       }
       case 'investigate': { // detective: busca la huella en un cuerpo

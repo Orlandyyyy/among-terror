@@ -2,6 +2,7 @@
 // Misiones: minijuegos (velas, códigos, cables, arrastrar, limpiar, música, regar, fusibles)
 // =====================================================================
 import { SFX, sfx1 } from './audio.js';
+import { GAMES3D, can3D } from './task3d.js';
 const $ = id => document.getElementById(id);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let cleanup = [], active = null;
@@ -12,6 +13,10 @@ export function openTask(def, onDone, onClose) {
   $('taskTitle').textContent = def.name; const body = $('taskBody'); body.innerHTML = ''; body.className = 'tbody t-' + def.type;
   active = { def, onDone, onClose, finished: false };
   const done = () => { if (active.finished) return; active.finished = true; SFX.done(); body.classList.add('won'); setTimeout(() => { const d = active?.onDone; closeTask(true); d?.(); }, 700); };
+  // misiones en 3D (primera persona); si el equipo no puede, se usa la versión plana
+  const g3 = !def.flat && GAMES3D[def.type] && can3D() ? GAMES3D[def.type] : null;
+  root.classList.toggle('t3d', !!g3);
+  if (g3) { const A = window.__AT, me = A?.G?.players?.get(A.G.myId); g3(body, def, done, { on, every, add: f => cleanup.push(f), color: me?.color || '#5a0a12' }); if (window.__t3) window.__t3.tid = def.id; return; }
   (GAMES[def.type] || GAMES.mantener)(body, def, done);
 }
 export function closeTask(silent) {
