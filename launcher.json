@@ -1,11 +1,11 @@
 {
   "site": "https://among-terror.onrender.com",
   "game": {
-    "version": "0.1.2",
-    "tagline": "MÁS TERROR",
-    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.2/AmongTerror-0.1.2-win64.zip",
-    "size": 338313991,
-    "sha256": "f04092f03c0491f73a87b3ebea554fcb807e2e1c8128021f52bed97f8e7841e5",
+    "version": "0.1.3",
+    "tagline": "EL GRAN CAMBIO",
+    "url": "https://github.com/Orlandyyyy/among-terror/releases/download/v0.1.3/AmongTerror-0.1.3-win64.zip",
+    "size": 338348491,
+    "sha256": "875d4116d7b77ecda7b9e3b3b8084e4d1a135ef0b176fb9715236def2d5cd9fd",
     "exe": "Among Terror.exe"
   },
   "launcher": {
@@ -13,6 +13,14 @@
     "url": "https://github.com/Orlandyyyy/among-terror/releases/latest/download/AmongLauncherSetup.zip"
   },
   "news": [
+    {
+      "tag": "NUEVO",
+      "title": "El gran cambio",
+      "short": "Personaje nuevo, misiones en 3D, lobby en la capilla del cementerio y mapas con más cosas para tocar.",
+      "text": "Llega el frijol encapuchado con su máscara de porcelana. Las misiones ahora son en 3D y las haces con tu propia mano. Esperas a los demás en la capilla del cementerio, con un ataúd que mejor no mires de cerca. La Mansión, el Hospital y el Circo tienen más objetos y cosas para tocar, los mapas se sienten más grandes y ya no te quedas trabado en la pared al empezar la partida.",
+      "img": "salon.jpg",
+      "date": "Diciembre 2026"
+    },
     {
       "tag": "TERROR",
       "title": "Muertes de cine",
